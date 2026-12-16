@@ -1,0 +1,36 @@
+name: Skew-T
+
+on:
+  schedule:
+    - cron: "30 3,9,15,21 * * *"   # UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+env:
+  CARTELLA: .
+
+jobs:
+  skewt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ecmwf-opendata cfgrib eccodes numpy
+      - run: python skew_t.py --lat 42.35 --lon 14.17 --raggio 1 --ore 72 --no-server -o "$CARTELLA/skewt.html"
+      - name: Pubblica
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$CARTELLA/skewt.html"
+          git diff --cached --quiet && exit 0
+          git commit -m "Aggiorna Skew-T"
+          git pull --rebase
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
