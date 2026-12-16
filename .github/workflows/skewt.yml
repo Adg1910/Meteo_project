@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install ecmwf-opendata cfgrib eccodes numpy xarray
-      - run: python skew_t.py --lat 42.35 --lon 14.17 --raggio 1 --ore 72 --no-server -o "$CARTELLA/skewt.html"
+      - run: python skew_t.py --no-server -o "$CARTELLA/skewt.html"
       - name: Pubblica
         env:
           GH_TOKEN: ${{ github.token }}
