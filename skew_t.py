@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 # pip install ecmwf-opendata cfgrib eccodes numpy
-# python skew_t.py --lat 42.35 --lon 14.17 --raggio 1 --ore 72
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import timedelta
@@ -167,7 +166,7 @@ button{cursor:pointer;border:1px solid var(--line);background:#f8fafc;color:var(
 button:hover{background:#eef2f7}
 footer{padding:0 10px 5px;font-size:11px;color:var(--mut)}
 
-@media (max-width:1100px){
+@media (max-width:900px){
   body{overflow:auto}
   .wrap{height:auto;grid-template-columns:minmax(0,1fr);padding:10px}
   #main{order:0}
@@ -178,7 +177,25 @@ footer{padding:0 10px 5px;font-size:11px;color:var(--mut)}
   #right .box{height:auto;overflow:visible}
   #sk{height:auto;width:100%;max-height:none}
 }
-@media (min-width:1101px){body{height:100vh;overflow:hidden}}
+@media (min-width:901px){body{height:100vh;overflow:hidden}}
+/* layout compatto */
+header{padding:5px 12px} header h1{font-size:14px}
+.wrap{gap:8px;padding:6px}
+#main,.box{padding:6px}
+footer{padding:0 8px 2px;font-size:10px}
+#mappa{height:90px}
+td{padding:0 2px;line-height:1.3}
+summary{padding:0}
+#main .bar:last-child{display:none}
+@media (min-width:901px){
+  .wrap{grid-template-columns:240px max-content 200px;justify-content:center;align-items:start;height:auto}
+  #sk{height:calc(100vh - 156px);width:auto;max-width:calc(100vw - 480px)}
+  #main .bar{width:0;min-width:100%;max-width:none}
+  .side{max-height:calc(100vh - 56px);overflow:auto}
+  #left .box:nth-child(3){flex:none;overflow:visible}
+  #left .box{flex-shrink:0}
+  #right .box{height:auto}
+}
 </style></head><body>
 <header><h1>Radiosondaggio previsto · Skew-T log-p</h1><span>Modello ECMWF IFS 0,25°</span></header>
 <div class="wrap">
@@ -534,10 +551,10 @@ carica();
 
 def main():
     ap = argparse.ArgumentParser(description="Skew-T ECMWF interattivo in HTML")
-    ap.add_argument("--lat", type=float, default=42.35)
-    ap.add_argument("--lon", type=float, default=14.17)
-    ap.add_argument("--raggio", type=float, default=0.5, help="gradi attorno al punto")
-    ap.add_argument("--ore", type=int, default=48, help="orizzonte di previsione")
+    ap.add_argument("--lat", type=float, default=42.491205)
+    ap.add_argument("--lon", type=float, default=14.021875)
+    ap.add_argument("--raggio", type=float, default=0.25, help="gradi attorno al punto")
+    ap.add_argument("--ore", type=int, default=36, help="orizzonte di previsione")
     ap.add_argument("--passo", type=int, default=6, help="passo temporale in ore (es. 3 o 6)")
     ap.add_argument("--workers", type=int, default=4, help="download paralleli per step")
     ap.add_argument("-o", "--output", default="skewt.html")
