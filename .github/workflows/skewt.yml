@@ -2,7 +2,7 @@ name: Skew-T
 
 on:
   schedule:
-    - cron: "30 3,9,15,21 * * *"   # UTC
+    - cron: "30 8,15,22 * * *"   # UTC
   workflow_dispatch:
 
 permissions:
@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: pip install ecmwf-opendata cfgrib eccodes numpy
