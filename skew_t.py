@@ -541,6 +541,7 @@ def main():
     ap.add_argument("--passo", type=int, default=6, help="passo temporale in ore (es. 3 o 6)")
     ap.add_argument("--workers", type=int, default=4, help="download paralleli per step")
     ap.add_argument("-o", "--output", default="skewt.html")
+    ap.add_argument("--no-server", action="store_true", help="crea solo il file HTML")
     args = ap.parse_args()
 
     dati = scarica(
@@ -555,6 +556,8 @@ def main():
     safe_json = json.dumps(dati).replace("</", "<\\/")
     out.write_text(HTML.replace("__DATA__", safe_json), encoding="utf-8")
     print(out)
+    if args.no_server:
+        return
 
     server = ThreadingHTTPServer(
         ("127.0.0.1", 0),
