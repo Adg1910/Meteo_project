@@ -619,7 +619,7 @@ def main():
     ap.add_argument("--lon", type=float, default=14.021875)
     ap.add_argument("--raggio", type=float, default=0.25, help="gradi attorno al punto")
     ap.add_argument("--ore", type=int, default=36, help="orizzonte di previsione")
-    ap.add_argument("--passo", type=int, default=6, help="passo temporale in ore (es. 3 o 6)")
+    ap.add_argument("--passo", type=int, default=3, help="passo temporale in ore (es. 3 o 6)")
     ap.add_argument("--workers", type=int, default=4, help="download paralleli per step")
     ap.add_argument("-o", "--output", default="skewt.html")
     ap.add_argument("--no-server", action="store_true", help="crea solo il file HTML")
