@@ -137,106 +137,72 @@ HTML = r"""<!doctype html>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
-:root{--bg:#f3f5f8;--card:#fff;--ink:#17212f;--mut:#647184;--line:#dfe4ec;--acc:#1457a8}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
-header{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;padding:14px 20px;background:#0f2a47;color:#fff}
-header h1{margin:0;font-size:17px;font-weight:600}
-header span{font-size:12px;opacity:.75}
-.wrap{display:grid;grid-template-columns:minmax(230px,1fr) minmax(420px,2.4fr) minmax(210px,1fr);gap:12px;align-items:stretch;padding:10px 12px;height:calc(100vh - 78px);min-height:0;max-width:1800px;margin:0 auto}
-#main{min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
-.side{min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden}
-#main,.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:0 1px 3px #0f2a4712}
-.box{margin:0;min-height:0;overflow:hidden}
-#left .box:nth-child(3){flex:1 1 auto;overflow:auto}
-#right .box{height:100%;overflow:auto}
-#sk{height:min(calc(100vh - 190px),820px);width:auto;aspect-ratio:1 / 1;max-width:100%;object-fit:contain}
-#main .bar{width:100%;max-width:820px;flex:0 0 auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#main .bar:last-child small{font-size:10px;line-height:1.25;color:var(--mut)}
-#mappa{height:150px;margin-top:4px;border-radius:6px;overflow:hidden}
-.box>b{display:block;margin-bottom:4px}
-table{width:100%;border-collapse:collapse}
-td{padding:3px 2px;border-bottom:1px solid #f0f2f6}
-td:last-child{text-align:right;font-weight:500}
-details{margin:2px 0}
-summary{cursor:pointer;display:flex;align-items:center;gap:6px;padding:2px 0;font-weight:500}
-summary p{margin:4px 0 6px 20px;color:var(--mut);font-size:12px}
-.sw{display:inline-block;width:12px;height:12px;border-radius:2px;border:1px solid rgba(0,0,0,.22);flex:0 0 auto}
-button{cursor:pointer;border:1px solid var(--line);background:#f8fafc;color:var(--ink);border-radius:6px;padding:4px 9px;font-size:12px}
-button:hover{background:#eef2f7}
-footer{padding:0 10px 5px;font-size:11px;color:var(--mut)}
-
-@media (max-width:900px){
-  body{overflow:auto}
-  .wrap{height:auto;grid-template-columns:minmax(0,1fr);padding:10px}
-  #main{order:0}
-  #left{order:1}
-  #right{order:2}
-  .side{overflow:visible}
-  #left .box:nth-child(3){flex:none}
-  #right .box{height:auto;overflow:visible}
-  #sk{height:auto;width:100%;max-height:none}
-}
-@media (min-width:901px){body{height:100vh;overflow:hidden}}
-/* layout compatto */
-header{padding:5px 12px} header h1{font-size:14px}
-.wrap{gap:8px;padding:6px}
-#main,.box{padding:6px}
-footer{padding:0 8px 2px;font-size:10px}
-#mappa{height:90px}
-td{padding:0 2px;line-height:1.3}
-summary{padding:0}
-#main .bar:last-child{display:none}
-@media (min-width:901px){
-  .wrap{grid-template-columns:240px max-content 200px;justify-content:center;align-items:start;height:auto}
-  #sk{height:calc(100vh - 156px);width:auto;max-width:calc(100vw - 480px)}
-  #main .bar{width:0;min-width:100%;max-width:none}
-  .side{max-height:calc(100vh - 56px);overflow:auto}
-  #left .box:nth-child(3){flex:none;overflow:visible}
-  #left .box{flex-shrink:0}
-  #right .box{height:auto}
-}
+body{margin:0;background:#0b0f15;color:#dbe2ec;color-scheme:dark;font:12px/1.3 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{display:flex;gap:6px;justify-content:center;align-items:flex-start;padding:4px}
+#main,.box{background:#131a23;border:1px solid #273140;border-radius:6px;padding:4px}
+.bar{display:flex;gap:6px;align-items:center;width:0;min-width:100%;white-space:nowrap}
+#tempo{flex:1;min-width:60px}
+#sk{display:block;height:calc(100vh - 62px);aspect-ratio:1;max-width:calc(100vw - 346px);object-fit:contain;cursor:crosshair;touch-action:none}
+#lettura{overflow:hidden;text-overflow:ellipsis;font-size:11px;height:15px}
+aside{width:320px;display:flex;flex-direction:column;gap:4px;max-height:calc(100vh - 8px);overflow:auto}
+#mappa{height:130px;margin-top:2px;border-radius:4px}
+table{width:100%;border-collapse:collapse;font-size:11px}
+td{padding:0}td:last-child{text-align:right;font-weight:600}
+#indici{display:flex;gap:10px;font-size:11px;line-height:1.45;white-space:nowrap}
+#indici table{width:auto}
+#indici td[data-i]{cursor:pointer;text-decoration:underline dotted}
+#spiega{margin:4px 0 0;padding-top:4px;border-top:1px solid #273140;font-size:11px}
+#indici td:first-child{padding-right:6px;color:#8d9aad}
+#indici td:last-child{text-align:left}
+#legenda{display:grid;grid-template-columns:1fr 1fr;font-size:11px}
+details[open]{grid-column:1/-1}details p{margin:2px 0 4px 18px;color:#8d9aad}
+summary{cursor:pointer;display:flex;align-items:center;gap:3px;white-space:nowrap}
+summary input{margin:0;width:11px;height:11px}
+.sw{width:8px;height:8px;border-radius:2px;flex:none}
+button{cursor:pointer;border:1px solid #273140;background:#1d2633;color:inherit;border-radius:4px;padding:1px 7px;font-size:11px}
+small{color:#8d9aad;font-size:10px}
+@media (max-width:700px){.wrap{flex-direction:column;align-items:stretch}#sk{width:100%;height:auto;max-width:100%}aside{width:auto;max-height:none}}
+.leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.85)}
 </style></head><body>
-<header><h1>Radiosondaggio previsto · Skew-T log-p</h1><span>Modello ECMWF IFS 0,25°</span></header>
 <div class="wrap">
-<div class="side" id="left">
-  <div class="box"><b>Punto</b> <span id="punto"></span><div id="mappa"></div></div>
-  <div class="box"><b>Nubi e nebbia</b> (quote dal suolo)<table id="nubi"></table></div>
-  <div class="box"><b>Indici</b><table id="indici"></table></div>
-</div>
 <div id="main">
   <div class="bar">
     <button id="play" title="Riproduci/Pausa">▶</button>
-    <input type="range" id="tempo" min="0" value="0" style="flex:1;min-width:120px">
+    <input type="range" id="tempo" min="0" value="0">
     <b id="quando"></b>
-    <button id="reset-par" title="Ripristina temperatura e umidità al suolo">Reset particella</button>
+    <button id="reset-par" title="Ripristina T e Td al suolo. Rotella: zoom · Trascina: sposta · Doppio clic: reset vista · Trascina linea nera o pallini: modifica particella">Reset</button>
   </div>
   <canvas id="sk"></canvas>
-  <div class="bar" style="margin-top:6px"><span id="lettura">Passa il mouse sul grafico</span></div>
-  <div class="bar"><small>Rotella: zoom · Trascina: sposta · Doppio clic: reset vista · Trascina la linea nera o i pallini T/Td per modificare la particella</small></div>
+  <div class="bar"><span id="lettura"></span></div>
 </div>
-<div class="side" id="right">
-  <div class="box"><b>Curve</b><div id="legenda"></div></div>
+<aside>
+  <div class="box"><b id="punto"></b><div id="mappa"></div></div>
+  <div class="box"><table id="nubi"></table></div>
+  <div class="box"><div id="indici"></div><p id="spiega" hidden></p></div>
+  <div class="box"><div id="legenda"></div></div>
+  <small>ECMWF IFS 0,25° · Open Data (CC BY 4.0). Nubi: stime automatiche.</small>
+</aside>
 </div>
-</div>
-<footer>Dati: ECMWF Open Data (CC BY 4.0). Nubi e nebbia: stime automatiche, non un bollettino ufficiale.</footer>
 <script>
 const D = __DATA__;
 const $ = id => document.getElementById(id);
 const CURVE = [
  ["T","Temperatura","#d62728","Temperatura dell'aria alle varie quote. Dove cresce salendo c'è un'inversione: strato stabile che blocca i moti verticali."],
  ["Td","Punto di rugiada","#2ca02c","Temperatura a cui l'aria diventa satura. Vicina a T: aria umida, probabili nubi. Lontana: aria secca."],
- ["P","Particella","#111111","Percorso di una bolla d'aria sollevata dal suolo: adiabatica secca fino all'LCL, poi satura. A destra di T è più calda e sale da sola."],
+ ["P","Particella","#f0f0f0","Percorso di una bolla d'aria sollevata dal suolo: adiabatica secca fino all'LCL, poi satura. A destra di T è più calda e sale da sola."],
  ["nubi","Nubi e nebbia","#8795a5","Copertura dal modello ECMWF (totale, basse, medie, alte); quota degli strati stimata dove l'umidità relativa supera il 70%, nebbia con aria satura e vento debole al suolo."],
+ ["Tw","Bulbo umido","#00bcd4","Temperatura raggiunta dall'aria per sola evaporazione. Vicino a 0 °C la precipitazione può essere nevosa."],
+ ["prec","Orario precedente","#777f8c","T e Td dell'orario precedente (linee tratteggiate)."],
  ["CAPE","Area CAPE","#ff9896","Energia disponibile per la convezione. Più è ampia, più forti possono essere le correnti ascendenti."],
  ["CIN","Area CIN","#9ec5fe","Energia che inibisce il sollevamento: va vinta perché parta il temporale."],
  ["iso","Isoterme","#b0b0b0","Linee a temperatura costante, inclinate a 45°. In azzurro lo zero termico."],
  ["dry","Adiabatiche secche","#c98a4b","Raffreddamento di una particella non satura che sale (circa 9,8 °C/km)."],
  ["moist","Adiabatiche sature","#3a8fb7","Raffreddamento di una particella satura: più lento, perché la condensazione libera calore."],
  ["mix","Rapporto di mescolanza","#8a63b8","Linee a contenuto di vapore costante (g/kg). Da Td al suolo indicano dove avviene la condensazione."],
- ["vento","Barbe del vento","#333333","Indicano la provenienza del vento. Mezza barba 5 nodi, barba intera 10, triangolo 50."]
+ ["vento","Barbe del vento","#c5cedb","Indicano la provenienza del vento. Mezza barba 5 nodi, barba intera 10, triangolo 50."]
 ];
-const vis = Object.fromEntries(CURVE.map(c => [c[0], true]));
+const vis = Object.fromEntries(CURVE.map(c => [c[0], c[0]!=="prec"&&c[0]!=="Tw"]));
 
 /* termodinamica */
 const RD=287.04, CP=1005, LV=2.501e6, K=273.15;
@@ -332,13 +298,14 @@ function nubi(s,a,m){
     const zb=quota(s,c.base), zt=quota(s,c.top);
     const sigma=c.base/p0, pc=sigma>.8?m.lcc:sigma>.45?m.mcc:m.hcc;
     if(pc<5){ c=null; return; }
-    const sigle=pc>=88?["OVC",.55]:pc>=55?["BKN",.4]:pc>=30?["SCT",.27]:["FEW",.15], cop=[0,...sigle], esteso=pc>=55;
+    const alfa=pc>=88?.55:pc>=55?.4:pc>=30?.27:.15, esteso=pc>=55;
+    // fasce ECMWF (sigma = p/p suolo): basse >0.8, medie 0.45-0.8, alte <0.45
     let nome;
-    if(zb<2000 && zt-zb>3000 && esteso) nome="Nembostrati";
-    else if(zb<2000) nome=!esteso?"Cumuli/Stratocumuli":zb<600?"Strati":"Stratocumuli";
-    else if(zb<6000) nome=esteso?"Altostrati":"Altocumuli";
-    else nome=esteso?"Cirrostrati":"Cirri";
-    strati.push({nome,sigla:cop[1],alfa:cop[2],base:c.base,top:c.top,zb,zt}); c=null;
+    if(sigma>.45 && zt-zb>3000 && esteso) nome="Nembostrati";
+    else if(sigma>.8) nome=!esteso?"Cumuli/Stratocumuli":zb<600?"Strati":"Stratocumuli";
+    else if(sigma>.45) nome=esteso?"Altostrati":"Altocumuli";
+    else nome=esteso?"Cirrostrati":pc>=30?"Cirrocumuli":"Cirri";
+    strati.push({nome,alfa,base:c.base,top:c.top,zb,zt}); c=null;
   };
   for(let p=inizio;p>=200;p-=10){
     const t=interp(s,"t",p), u=ur(t,interp(s,"td",p));
@@ -353,11 +320,78 @@ function nubi(s,a,m){
   return {suolo,strati,conv};
 }
 
+/* parametri aggiuntivi */
+function bulbo(p,t,td){
+  const w=ws(p,td); let a=td, b=t;
+  for(let i=0;i<30;i++){ const c=(a+b)/2; if(ws(p,c)-w>CP/LV*(t-c)) b=c; else a=c; }
+  return (a+b)/2;
+}
+const dalLivello=(s,p0)=>{
+  const o={p:[p0]}; for(const k of ["t","td","u","v"]) o[k]=[interp(s,k,p0)];
+  s.p.forEach((p,i)=>{ if(p<p0){ o.p.push(p); for(const k of ["t","td","u","v"]) o[k].push(s[k][i]); } });
+  return o;
+};
+function extra(s){
+  const p0=s.p[0], tab=[[0,p0]];
+  for(let p=p0-5,z=0,pa=p0;p>=100;p-=5){
+    const tm=(tv(interp(s,"t",pa),ws(pa,interp(s,"td",pa)))+tv(interp(s,"t",p),ws(p,interp(s,"td",p))))/2;
+    z+=RD/9.81*tm*Math.log(pa/p); pa=p; tab.push([z,p]);
+  }
+  const pz=z=>{ const i=tab.findIndex(r=>r[0]>=z); if(i<=0) return i?NaN:p0;
+    const [a,pa]=tab[i-1],[b,pb]=tab[i]; return pa+(pb-pa)*(z-a)/(b-a); };
+  const vento=z=>{ const p=pz(z); return [interp(s,"u",p)/1.94384, interp(s,"v",p)/1.94384]; };
+  const media=(a,b)=>{ let u=0,v=0,n=0; for(let z=a;z<=b;z+=250){ const w=vento(z); u+=w[0]; v+=w[1]; n++; } return [u/n,v/n]; };
+
+  // moto della cella destra (Bunkers) e SRH
+  const m=media(0,6000), basso=media(0,500), alto=media(5500,6000);
+  const sx=alto[0]-basso[0], sy=alto[1]-basso[1], mod=Math.hypot(sx,sy)||1;
+  const cx=m[0]+7.5*sy/mod, cy=m[1]-7.5*sx/mod;
+  const srh=top=>{ let h=0; for(let z=0;z<top;z+=250){ const a=vento(z), b=vento(z+250);
+    h+=(b[0]-cx)*(a[1]-cy)-(a[0]-cx)*(b[1]-cy); } return h; };
+  const shear=z=>{ const a=vento(0), b=vento(z); return Math.hypot(b[0]-a[0],b[1]-a[1])*1.94384; };
+
+  // prima quota dal suolo in cui f(p) scende sotto la soglia
+  const quotaSotto=(f,soglia)=>{
+    if(f(p0)<=soglia) return 0;
+    for(let i=1;i<tab.length;i++) if(f(tab[i][1])<=soglia) return tab[i][0];
+    return NaN;
+  };
+  const zero=quotaSotto(p=>interp(s,"t",p),0);
+  const neve=quotaSotto(p=>bulbo(p,interp(s,"t",p),interp(s,"td",p)),1);
+
+  // MUCAPE: particella più instabile nei primi 300 hPa
+  let mu=0;
+  for(let p=p0;p>=p0-300;p-=25){
+    const q=dalLivello(s,p); mu=Math.max(mu,analizza(q,q.t[0],q.td[0]).cape);
+  }
+  // MLCAPE: theta e rapporto di mescolanza medi nei primi 100 hPa
+  let th=0,w=0,n=0;
+  for(let p=p0;p>=p0-100;p-=10){
+    th+=(interp(s,"t",p)+K)*Math.pow(1000/p,RD/CP); w+=ws(p,interp(s,"td",p)); n++;
+  }
+  th/=n; w/=n;
+  const ml=analizza(s,th*Math.pow(p0/1000,RD/CP)-K,tdDaE(w*p0/(0.622+w))).cape;
+  // DCAPE: discesa satura dal livello con theta-e minima nei primi 400 hPa
+  let pi=p0, min=Infinity;
+  for(let p=p0;p>=p0-400;p-=10){
+    const t=interp(s,"t",p)+K, e=t*Math.pow(1000/p,RD/CP)*Math.exp(LV*ws(p,interp(s,"td",p))/(CP*t));
+    if(e<min){ min=e; pi=p; }
+  }
+  let t=bulbo(pi,interp(s,"t",pi),interp(s,"td",pi)), dc=0;
+  for(let p=pi;p<p0;){
+    const q=Math.min(p+5,p0), dp=q-p, k=gamma(p,t);
+    t+=dp*gamma(p+dp/2,t+k*dp/2); p=q;
+    const b=tv(interp(s,"t",p),ws(p,interp(s,"td",p)))-tv(t,ws(p,t));
+    dc+=RD*b*Math.log(q/(q-dp));
+  }
+  return {mu,ml,dc:Math.max(dc,0),zero,neve,s1:shear(1000),s6:shear(6000),h1:srh(1000),h3:srh(3000)};
+}
+
 /* grafico */
-const sk=$("sk"), ctx=sk.getContext("2d"), W=820, H=820, M={l:48,r:70,t:14,b:34};
+const sk=$("sk"), ctx=sk.getContext("2d"), W=820, H=820, M={l:92,r:70,t:14,b:34};
 const PW=W-M.l-M.r, PH=H-M.t-M.b, PB=1050, PT=100, T0=-40, T1=45;
 let view={s:1,x:0,y:0}, it=0, gi=Math.floor(D.lats.length/2), gj=Math.floor(D.lons.length/2);
-let S, A, N, t0, td0, tdBaseDrag, mouse=null, drag=null, timer=null;
+let S, A, N, E, t0, td0, tdBaseDrag, mouse=null, drag=null, timer=null;
 const dpr=window.devicePixelRatio||1; sk.width=W*dpr; sk.height=H*dpr;
 const fy = p => Math.log(PB/p)/Math.log(PB/PT);
 const Y = p => (M.t+PH*(1-fy(p)))*view.s+view.y;
@@ -372,9 +406,9 @@ function linea(pts,col,w=1,dash=[]){
 const serie=(f,a=PB,b=PT)=>{const r=[]; for(let p=a;p>=b;p-=10) r.push([f(p),p]); return r;};
 function barba(x,y,u,v){
   let n=Math.round(Math.hypot(u,v)/5)*5;
-  ctx.strokeStyle=ctx.fillStyle="#333"; ctx.lineWidth=1.2;
+  ctx.strokeStyle=ctx.fillStyle="#c5cedb"; ctx.lineWidth=1.2;
   if(!n){ ctx.beginPath(); ctx.arc(x,y,3,0,7); ctx.stroke(); return; }
-  ctx.save(); ctx.translate(x,y); ctx.rotate(Math.atan2(-u,-v));
+  ctx.save(); ctx.translate(x,y); ctx.rotate(Math.atan2(-u,-v)); ctx.scale(.72,.72); ctx.lineWidth=1.6;
   ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0,-30); ctx.stroke();
   let d=-30;
   while(n>=50){ ctx.beginPath(); ctx.moveTo(0,d); ctx.lineTo(11,d+2); ctx.lineTo(0,d+6); ctx.fill(); d+=8; n-=50; }
@@ -385,11 +419,11 @@ function barba(x,y,u,v){
 function disegna(){
   ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
   ctx.save(); ctx.beginPath(); ctx.rect(M.l,M.t,PW,PH); ctx.clip();
-  if(vis.iso) for(let t=-120;t<=50;t+=10) linea([[t,PB],[t,PT]],t===0?"#00a6c8":"#d0d0d0",t===0?1.8:1);
+  if(vis.iso) for(let t=-120;t<=50;t+=10) linea([[t,PB],[t,PT]],t===0?"#22c7e8":"#2c3746",t===0?1.8:1);
   if(vis.nubi){
     const fascia=(b,t,col,testo,x)=>{ ctx.fillStyle=col; ctx.fillRect(M.l,Y(t),PW,Math.max(Y(b)-Y(t),3));
-      ctx.fillStyle="#333"; ctx.font="bold 11px system-ui"; ctx.fillText(testo,x,(Y(b)+Y(t))/2+4); };
-    for(const c of N.strati) fascia(c.base,c.top,`rgba(120,135,150,${c.alfa})`,`${c.nome} ${c.sigla}`,M.l+6);
+      ctx.fillStyle="#e6ebf2"; ctx.font="bold 11px system-ui"; ctx.fillText(testo,x,(Y(b)+Y(t))/2+4); };
+    for(const c of N.strati) fascia(c.base,c.top,`rgba(120,135,150,${c.alfa})`,c.nome,M.l+6);
     if(N.suolo&&N.suolo.top) fascia(N.suolo.base,N.suolo.top,"rgba(230,190,40,.45)",N.suolo.nome,M.l+130);
     if(N.conv) fascia(N.conv.base,N.conv.top,"rgba(150,90,200,.12)",N.conv.nome+" (possibili)",M.l+PW-170);
   }
@@ -409,31 +443,41 @@ function disegna(){
     ctx.fillStyle=q.tipo==="CAPE"?"#ff6b6b55":"#4d8ef755"; ctx.beginPath();
     ctx.moveTo(X(a.te,a.p),Y(a.p)); ctx.lineTo(X(a.t,a.p),Y(a.p)); ctx.lineTo(X(q.t,q.p),Y(q.p)); ctx.lineTo(X(q.te,q.p),Y(q.p)); ctx.fill();
   }
+  if(vis.prec&&it>0){
+    const v=profilo(D.tempi[it-1].griglia[gi][gj]);
+    linea(v.p.map((p,i)=>[v.t[i],p]),"#d6272890",1.5,[3,3]);
+    linea(v.p.map((p,i)=>[v.td[i],p]),"#2ca02c90",1.5,[3,3]);
+  }
+  if(vis.Tw) linea(S.p.map((p,i)=>[bulbo(p,S.t[i],S.td[i]),p]),"#00bcd4",1.6);
   if(vis.T) linea(S.p.map((p,i)=>[S.t[i],p]),"#d62728",2.6);
   if(vis.Td) linea(S.p.map((p,i)=>[S.td[i],p]),"#2ca02c",2.6);
   if(vis.P){
-    linea(A.par.map(q=>[q.t,q.p]),"#111",1.8,[7,4]);
-    ctx.fillStyle="#111"; ctx.font="bold 11px system-ui";
+    linea(A.par.map(q=>[q.t,q.p]),"#f0f0f0",1.8,[7,4]);
+    ctx.fillStyle="#f0f0f0"; ctx.font="bold 11px system-ui";
     for(const [n,p] of [["LCL",A.pL],["LFC",A.lfc],["EL",A.el]]){
       if(isNaN(p)) continue; const q=A.par.reduce((m,r)=>Math.abs(r.p-p)<Math.abs(m.p-p)?r:m);
-      ctx.beginPath(); ctx.arc(X(q.t,p),Y(p),3,0,7); ctx.fill(); ctx.fillText(n,X(q.t,p)+7,Y(p)+4);
+      ctx.beginPath(); ctx.arc(X(q.t,p),Y(p),3,0,7); ctx.fill(); const testo=`${n} ${Math.round(quota(S,p)/10)*10} m`; // LCL a sinistra per non coprire LFC
+      ctx.fillText(testo,n==="LCL"?X(q.t,p)-ctx.measureText(testo).width-22:X(q.t,p)+7,Y(p)+4);
     }
   }
   for(const [t,c] of [[t0,"#d62728"],[td0,"#2ca02c"]]){
     ctx.beginPath(); ctx.arc(X(t,S.p[0]),Y(S.p[0]),7,0,7); ctx.fillStyle=c; ctx.fill();
     ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
   }
-  if(mouse){ ctx.strokeStyle="#0008"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(M.l,mouse.y); ctx.lineTo(M.l+PW,mouse.y); ctx.stroke(); }
+  if(mouse){ ctx.strokeStyle="#fff8"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(M.l,mouse.y); ctx.lineTo(M.l+PW,mouse.y); ctx.stroke(); }
   ctx.restore();
-  ctx.strokeStyle="#444"; ctx.lineWidth=1; ctx.strokeRect(M.l,M.t,PW,PH);
-  ctx.fillStyle="#222"; ctx.font="11px system-ui";
+  ctx.strokeStyle="#5a687c"; ctx.lineWidth=1; ctx.strokeRect(M.l,M.t,PW,PH);
+  ctx.fillStyle="#b7c2d1"; ctx.font="11px system-ui";
   for(const p of [1000,925,850,700,600,500,400,300,250,200,150,100]){
-    const y=Y(p); if(y>=M.t&&y<=M.t+PH) ctx.fillText(p,14,y+4);
+    const y=Y(p); if(y>=M.t&&y<=M.t+PH){ const z=quota(S,p); ctx.fillText(isNaN(z)?`${p} hPa`:`${p} · ${Math.round(z/10)*10} m`,6,y+4); }
   }
   for(let t=-120;t<=50;t+=10){ const x=(M.l+PW*(t-T0)/(T1-T0)+fy(Pdi(M.t+PH))*PH)*view.s+view.x;
     if(x>=M.l&&x<=M.l+PW) ctx.fillText(t+"°",x-8,M.t+PH+16); }
-  ctx.fillText("hPa",14,M.t+PH+16);
-  if(vis.vento) S.p.forEach((p,i)=>{ const y=Y(p); if(y>=M.t&&y<=M.t+PH) barba(W-32,y,S.u[i],S.v[i]); });
+  ctx.fillText("hPa · m suolo",6,M.t+PH+16);
+  if(vis.vento){
+    let ultima=Infinity; // salta i livelli troppo vicini (ricompaiono con lo zoom)
+    S.p.forEach((p,i)=>{ const y=Y(p); if(y>=M.t&&y<=M.t+PH&&ultima-y>=18){ barba(W-32,y,S.u[i],S.v[i]); ultima=y; } });
+  }
 }
 function lettura(){
   const p=mouse?Pdi(mouse.y):NaN, t=interp(S,"t",p);
@@ -442,25 +486,40 @@ function lettura(){
   const q=A.par.reduce((m,r)=>Math.abs(r.p-p)<Math.abs(m.p-p)?r:m);
   $("lettura").textContent=`${p.toFixed(0)} hPa · ${quota(S,p).toFixed(0)} m dal suolo · T ${t.toFixed(1)}° · Td ${td.toFixed(1)}° · UR ${(100*es(td)/es(t)).toFixed(0)}% · particella ${q.t.toFixed(1)}° · vento ${((Math.atan2(-u,-v)*180/Math.PI+360)%360).toFixed(0)}° ${Math.hypot(u,v).toFixed(0)} kt`;
 }
+const SPIEGA={"CAPE": "Energia che spinge verso l'alto la particella (J/kg), pari all'area rossa. Sotto 300 convezione debole, 300-1000 moderata, 1000-2500 forte, oltre 2500 molto forte. Cambia se modifichi la particella.", "MUCAPE": "CAPE della particella più instabile nei primi 300 hPa. Se è molto maggiore del CAPE, i temporali possono nascere in quota, sopra uno strato freddo al suolo (tipico di notte).", "MLCAPE": "CAPE di una particella con temperatura e umidità medie dei primi 100 hPa. Spesso è la stima più realistica per la convezione diurna.", "DCAPE": "Energia disponibile per le correnti discendenti (J/kg): aria secca in quota che, raffreddata dall'evaporazione, precipita. Oltre 800 possibili forti raffiche al suolo.", "CIN": "Energia da vincere prima che la particella salga da sola (area blu). Vicina a 0 la convezione parte facilmente; oltre 100 in valore assoluto serve una forzante intensa (fronte, rilievi).", "LI": "Temperatura dell'ambiente meno quella della particella a 500 hPa. Positivo: stabile. Da 0 a -3: debole instabilità; da -3 a -6: marcata; sotto -6: molto forte.", "K": "Combina il calo termico tra 850 e 500 hPa con l'umidità a 850 e 700 hPa. Sotto 20 temporali improbabili, 20-30 isolati, oltre 30 probabili, anche con piogge intense.", "TT": "Total Totals: instabilità da temperatura e umidità a 850 hPa rispetto ai 500 hPa. Oltre 44 temporali possibili, oltre 50 anche forti.", "PW": "Acqua precipitabile: mm di pioggia che si otterrebbero condensando tutto il vapore della colonna. Valori alti favoriscono rovesci intensi.", "LCL": "Livello di condensazione: quota a cui la particella sollevata diventa satura. Indica la base delle nubi cumuliformi.", "LFC": "Livello di libera convezione: da qui in su la particella è più calda dell'ambiente e sale senza spinte esterne.", "EL": "Livello di equilibrio: la particella torna alla temperatura dell'ambiente. Indica circa la sommità dei temporali.", "0 °C": "Primo livello dal suolo in cui la temperatura scende a 0 °C. Sopra, le idrometeore sono in prevalenza gelate o sopraffuse.", "Neve": "Quota approssimativa oltre la quale la precipitazione può arrivare come neve: primo livello con bulbo umido a 1 °C. Con precipitazioni intense può scendere più in basso.", "SH 0-1": "Differenza di vento tra suolo e 1 km. Oltre 20 kt, con instabilità e basi basse, aumenta il rischio di rotazione vicino al suolo.", "SH 0-6": "Differenza di vento tra suolo e 6 km: decide l'organizzazione dei temporali. Sotto 20 kt celle singole e brevi, 20-35 multicelle, oltre 35 possibili supercelle.", "SRH 0-1": "Elicità relativa al moto della cella nel primo km (m²/s²): rotazione che la corrente ascendente può inglobare. Oltre 100 è significativa per trombe d'aria, se c'è instabilità.", "SRH 0-3": "Elicità relativa nei primi 3 km (m²/s²), calcolata per una cella che devia a destra. Oltre 150 favorisce le supercelle, oltre 300 è molto alta."};
+let scelto=null;
 function indici(){
   const f=(x,d=0)=>isNaN(x)?"n/d":x.toFixed(d);
-  $("indici").innerHTML=[
-   ["CAPE",f(A.cape)+" J/kg","Energia per la convezione: <300 debole, 1000-2500 moderata-forte"],
-   ["CIN",f(A.cin)+" J/kg","Energia che ostacola il sollevamento"],
-   ["LCL",f(A.pL)+" hPa","Livello di condensazione: base delle nubi"],
-   ["LFC",f(A.lfc)+" hPa","Da qui la particella sale da sola"],
-   ["EL",f(A.el)+" hPa","Livello di equilibrio: sommità delle nubi convettive"],
-   ["LI",f(A.li,1),"Lifted Index: negativo = instabile"],
-   ["K",f(A.k),"K index: >30 temporali probabili"],
-   ["TT",f(A.tt),"Total Totals: >44 temporali possibili"],
-   ["PW",f(A.pw,1)+" mm","Acqua precipitabile nella colonna"]
-  ].map(r=>`<tr><td><abbr title="${r[2]}">${r[0]}</abbr></td><td>${r[1]}</td></tr>`).join("");
+  const q=p=>isNaN(p)?"n/d":`${p.toFixed(0)} hPa · ${(Math.round(quota(S,p)/10)*10)} m`;
+  const m=z=>isNaN(z)?"n/d":z===0?"al suolo":`${Math.round(z/10)*10} m`;
+  const riga=r=>`<tr><td data-i="${r[0]}">${r[0]}</td><td>${r[1]}</td></tr>`;
+  $("indici").innerHTML=[[
+   ["CAPE",f(A.cape)],
+   ["MUCAPE",f(E.mu)],
+   ["MLCAPE",f(E.ml)],
+   ["DCAPE",f(E.dc)],
+   ["CIN",f(A.cin)],
+   ["LI",f(A.li,1)],
+   ["K",f(A.k)],
+   ["TT",f(A.tt)],
+   ["PW",f(A.pw,1)+" mm"]
+  ],[
+   ["LCL",q(A.pL)],
+   ["LFC",q(A.lfc)],
+   ["EL",q(A.el)],
+   ["0 °C",m(E.zero)],
+   ["Neve",m(E.neve)],
+   ["SH 0-1",f(E.s1)+" kt"],
+   ["SH 0-6",f(E.s6)+" kt"],
+   ["SRH 0-1",f(E.h1)],
+   ["SRH 0-3",f(E.h3)]
+  ]].map(c=>`<table>${c.map(riga).join("")}</table>`).join("");
 }
 function elencoNubi(){
   const m=x=>isNaN(x)?"n/d":(Math.round(x/100)*100).toFixed(0);
   const r=[];
   if(N.suolo) r.push([N.suolo.nome,N.suolo.top?`fino a ${m(quota(S,N.suolo.top))} m ${N.suolo.nota}`:"al suolo"]);
-  N.strati.forEach(c=>r.push([`${c.nome} ${c.sigla}`,`${m(c.zb)}–${m(c.zt)} m`]));
+  N.strati.forEach(c=>r.push([c.nome,`${m(c.zb)}–${m(c.zt)} m`]));
   if(N.conv) r.push([N.conv.nome+" (possibili)",`${m(N.conv.zb)}–${m(N.conv.zt)} m`]);
   const c=D.tempi[it].griglia[gi][gj];
   const mod=[["Copertura totale","tcc"],["Basse","lcc"],["Medie","mcc"],["Alte","hcc"]].map(([n,k])=>[n,`${c[k].toFixed(0)}%`]);
@@ -468,13 +527,18 @@ function elencoNubi(){
 }
 function ricalcola(){ A=analizza(S,t0,td0); N=nubi(S,A,D.tempi[it].griglia[gi][gj]); elencoNubi(); indici(); disegna(); lettura(); }
 function carica(){
-  const T=D.tempi[it]; S=profilo(T.griglia[gi][gj]); t0=S.t[0]; td0=S.td[0]; tdBaseDrag=td0;
+  const T=D.tempi[it]; S=profilo(T.griglia[gi][gj]); E=extra(S); t0=S.t[0]; td0=S.td[0]; tdBaseDrag=td0;
   $("quando").textContent=`${T.valida} (+${T.step}h, corsa ${D.corsa})`;
   $("punto").textContent=`${D.lats[gi].toFixed(2)}N ${D.lons[gj].toFixed(2)}E`;
   punti.forEach((m,n)=>{ const on=n===gi*D.lons.length+gj; m.setStyle({color:on?"#d35400":"#1f4e79",fillColor:on?"#f5a623":"#3a8fd7"}).setRadius(on?8:4); });
   ricalcola();
 }
 $("reset-par").onclick=()=>{ t0=S.t[0]; td0=S.td[0]; tdBaseDrag=td0; ricalcola(); };
+$("indici").onclick=e=>{
+  const i=e.target.dataset.i; if(!i) return;
+  scelto=scelto===i?null:i;
+  $("spiega").hidden=!scelto; $("spiega").textContent=scelto?`${scelto}: ${SPIEGA[scelto]}`:"";
+};
 $("tempo").max=D.tempi.length-1;
 $("tempo").oninput=e=>{it=+e.target.value; carica();};
 $("play").onclick=()=>{
@@ -495,7 +559,7 @@ mappa.fitBounds([[Math.min(...D.lats),Math.min(...D.lons)],[Math.max(...D.lats),
 mappa.on("click",e=>{ gi=vicino(D.lats,e.latlng.lat); gj=vicino(D.lons,e.latlng.lng); carica(); });
 CURVE.forEach(([id,nome,col,testo])=>{
   const d=document.createElement("details");
-  d.innerHTML=`<summary><input type="checkbox" checked><span class="sw" style="background:${col}"></span>${nome}</summary><p>${testo}</p>`;
+  d.innerHTML=`<summary><input type="checkbox" ${vis[id]?"checked":""}><span class="sw" style="background:${col}"></span>${nome}</summary><p>${testo}</p>`;
   const c=d.querySelector("input");
   c.onclick=e=>e.stopPropagation(); c.onchange=()=>{vis[id]=c.checked; disegna();};
   $("legenda").appendChild(d);
@@ -570,6 +634,7 @@ def main():
         workers=args.workers,
     )
     out = Path(args.output).resolve()
+    out.parent.mkdir(parents=True, exist_ok=True)
     safe_json = json.dumps(dati).replace("</", "<\\/")
     out.write_text(HTML.replace("__DATA__", safe_json), encoding="utf-8")
     print(out)
