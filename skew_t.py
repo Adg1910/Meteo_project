@@ -193,7 +193,6 @@ const CURVE = [
  ["P","Particella","#f0f0f0","Percorso di una bolla d'aria sollevata dal suolo: adiabatica secca fino all'LCL, poi satura. A destra di T è più calda e sale da sola."],
  ["nubi","Nubi e nebbia","#8795a5","Copertura dal modello ECMWF (totale, basse, medie, alte); quota degli strati stimata dove l'umidità relativa supera il 70%, nebbia con aria satura e vento debole al suolo."],
  ["Tw","Bulbo umido","#00bcd4","Temperatura raggiunta dall'aria per sola evaporazione. Vicino a 0 °C la precipitazione può essere nevosa."],
- ["prec","Orario precedente","#777f8c","T e Td dell'orario precedente (linee tratteggiate)."],
  ["CAPE","Area CAPE","#ff9896","Energia disponibile per la convezione. Più è ampia, più forti possono essere le correnti ascendenti."],
  ["CIN","Area CIN","#9ec5fe","Energia che inibisce il sollevamento: va vinta perché parta il temporale."],
  ["iso","Isoterme","#b0b0b0","Linee a temperatura costante, inclinate a 45°. In azzurro lo zero termico."],
@@ -202,7 +201,7 @@ const CURVE = [
  ["mix","Rapporto di mescolanza","#8a63b8","Linee a contenuto di vapore costante (g/kg). Da Td al suolo indicano dove avviene la condensazione."],
  ["vento","Barbe del vento","#c5cedb","Indicano la provenienza del vento. Mezza barba 5 nodi, barba intera 10, triangolo 50."]
 ];
-const vis = Object.fromEntries(CURVE.map(c => [c[0], c[0]!=="prec"&&c[0]!=="Tw"]));
+const vis = Object.fromEntries(CURVE.map(c => [c[0], c[0]!=="Tw"]));
 
 /* termodinamica */
 const RD=287.04, CP=1005, LV=2.501e6, K=273.15;
@@ -421,8 +420,7 @@ function disegna(){
   ctx.save(); ctx.beginPath(); ctx.rect(M.l,M.t,PW,PH); ctx.clip();
   if(vis.iso) for(let t=-120;t<=50;t+=10) linea([[t,PB],[t,PT]],t===0?"#22c7e8":"#2c3746",t===0?1.8:1);
   if(vis.nubi){
-    const fascia=(b,t,col,testo,x)=>{ ctx.fillStyle=col; ctx.fillRect(M.l,Y(t),PW,Math.max(Y(b)-Y(t),3));
-      ctx.fillStyle="#e6ebf2"; ctx.font="bold 11px system-ui"; ctx.fillText(testo,x,(Y(b)+Y(t))/2+4); };
+    const fascia=(b,t,col)=>{ ctx.fillStyle=col; ctx.fillRect(M.l,Y(t),PW,Math.max(Y(b)-Y(t),3)); };
     for(const c of N.strati) fascia(c.base,c.top,`rgba(120,135,150,${c.alfa})`,c.nome,M.l+6);
     if(N.suolo&&N.suolo.top) fascia(N.suolo.base,N.suolo.top,"rgba(230,190,40,.45)",N.suolo.nome,M.l+130);
     if(N.conv) fascia(N.conv.base,N.conv.top,"rgba(150,90,200,.12)",N.conv.nome+" (possibili)",M.l+PW-170);
@@ -442,11 +440,6 @@ function disegna(){
     if(!q.tipo||!vis[q.tipo]||isNaN(a.te)||isNaN(q.te)) continue;
     ctx.fillStyle=q.tipo==="CAPE"?"#ff6b6b55":"#4d8ef755"; ctx.beginPath();
     ctx.moveTo(X(a.te,a.p),Y(a.p)); ctx.lineTo(X(a.t,a.p),Y(a.p)); ctx.lineTo(X(q.t,q.p),Y(q.p)); ctx.lineTo(X(q.te,q.p),Y(q.p)); ctx.fill();
-  }
-  if(vis.prec&&it>0){
-    const v=profilo(D.tempi[it-1].griglia[gi][gj]);
-    linea(v.p.map((p,i)=>[v.t[i],p]),"#d6272890",1.5,[3,3]);
-    linea(v.p.map((p,i)=>[v.td[i],p]),"#2ca02c90",1.5,[3,3]);
   }
   if(vis.Tw) linea(S.p.map((p,i)=>[bulbo(p,S.t[i],S.td[i]),p]),"#00bcd4",1.6);
   if(vis.T) linea(S.p.map((p,i)=>[S.t[i],p]),"#d62728",2.6);
@@ -518,9 +511,6 @@ function indici(){
 function elencoNubi(){
   const m=x=>isNaN(x)?"n/d":(Math.round(x/100)*100).toFixed(0);
   const r=[];
-  if(N.suolo) r.push([N.suolo.nome,N.suolo.top?`fino a ${m(quota(S,N.suolo.top))} m ${N.suolo.nota}`:"al suolo"]);
-  N.strati.forEach(c=>r.push([c.nome,`${m(c.zb)}–${m(c.zt)} m`]));
-  if(N.conv) r.push([N.conv.nome+" (possibili)",`${m(N.conv.zb)}–${m(N.conv.zt)} m`]);
   const c=D.tempi[it].griglia[gi][gj];
   const mod=[["Copertura totale","tcc"],["Basse","lcc"],["Medie","mcc"],["Alte","hcc"]].map(([n,k])=>[n,`${c[k].toFixed(0)}%`]);
   $("nubi").innerHTML=[...mod,...r].map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`).join("");
