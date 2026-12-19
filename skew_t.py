@@ -453,10 +453,6 @@ function disegna(){
       ctx.fillText(testo,n==="LCL"?X(q.t,p)-ctx.measureText(testo).width-22:X(q.t,p)+7,Y(p)+4);
     }
   }
-  for(const [t,c] of [[t0,"#d62728"],[td0,"#2ca02c"]]){
-    ctx.beginPath(); ctx.arc(X(t,S.p[0]),Y(S.p[0]),7,0,7); ctx.fillStyle=c; ctx.fill();
-    ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
-  }
   if(mouse){ ctx.strokeStyle="#fff8"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(M.l,mouse.y); ctx.lineTo(M.l+PW,mouse.y); ctx.stroke(); }
   ctx.restore();
   ctx.strokeStyle="#5a687c"; ctx.lineWidth=1; ctx.strokeRect(M.l,M.t,PW,PH);
@@ -567,10 +563,8 @@ function spostaParticella(m,tdRef){
 }
 const pos=e=>{const r=sk.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};};
 sk.onpointerdown=e=>{
-  const m=pos(e), near=t=>Math.hypot(m.x-X(t,S.p[0]),m.y-Y(S.p[0]))<12;
-  if(near(t0)){ drag="t"; tdBaseDrag=td0; }
-  else if(near(td0)){ drag="td"; }
-  else if(suLinea(m)){ drag="par"; tdBaseDrag=td0; }
+  const m=pos(e);
+  if(suLinea(m)){ drag="par"; tdBaseDrag=td0; }
   else { drag={x:m.x-view.x,y:m.y-view.y}; }
   sk.setPointerCapture(e.pointerId);
 };
