@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 # pip install ecmwf-opendata cfgrib eccodes numpy
 import argparse
+import bz2
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import socket
 import time
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
+from urllib.request import Request, urlopen
 import webbrowser
 
 import numpy as np
@@ -150,10 +152,233 @@ def scarica(lat, lon, raggio, ore, passo, workers=4):
     }
 
 
+# ---------- GFS (NOAA NOMADS) e ICON-EU (DWD) ----------
+def _http(url, target=None, metodo="GET"):
+    """Scarica con 3 tentativi; un 404 (dato non pubblicato) esce subito."""
+    if target is not None and target.exists():
+        return
+    for tentativo in range(3):
+        try:
+            richiesta = Request(url, method=metodo, headers={"User-Agent": "skewt"})
+            with urlopen(richiesta, timeout=120) as risposta:
+                dati = risposta.read()
+            if target is not None:
+                if url.endswith(".bz2"):
+                    dati = bz2.decompress(dati)
+                if not dati.startswith(b"GRIB"):
+                    raise ValueError(f"risposta non GRIB da {url}")
+                parziale = target.with_suffix(".part")
+                parziale.write_bytes(dati)
+                parziale.replace(target)
+            return
+        except Exception as e:
+            if getattr(e, "code", None) == 404 or tentativo == 2:
+                raise
+            time.sleep(5 * (tentativo + 1))
+
+
+def _leggi(path, punti):
+    """Per ogni messaggio GRIB: chiavi e valori nei punti più vicini."""
+    import eccodes as ec
+
+    with open(path, "rb") as f:
+        while (gid := ec.codes_grib_new_from_file(f)) is not None:
+            try:
+                chiavi = {k: ec.codes_get(gid, k) for k in (
+                    "parameterCategory", "parameterNumber", "typeOfLevel",
+                    "level", "productDefinitionTemplateNumber")}
+                valori = [ec.codes_grib_find_nearest(gid, a, o)[0]["value"] for a, o in punti]
+            finally:
+                ec.codes_release(gid)
+            yield chiavi, np.array(valori, dtype=float)
+
+
+def _record(corsa, step, c, nlat, nlon):
+    def num(a, cifre=1):
+        return np.round(a, cifre).tolist()
+
+    def cella(n):
+        return {
+            "sp": num(c["sp"][n] / 100.0),
+            "t2": num(c["t2"][n] - 273.15),
+            "d2": num(c["d2"][n] - 273.15),
+            **{k: num(c[k][n]) for k in ("u10", "v10", "tcc", "lcc", "mcc", "hcc")},
+            "t": num(c["t"][:, n] - 273.15),
+            "q": c["q"][:, n].tolist(),
+            **{k: num(c[k][:, n]) for k in ("r", "u", "v")},
+        }
+
+    return {
+        "step": step,
+        "valida": f"{corsa + timedelta(hours=step):%d/%m %H} UTC",
+        "griglia": [[cella(i * nlon + j) for j in range(nlon)] for i in range(nlat)],
+    }
+
+
+def _file_gfs(corsa, step, lats, lons, cache):
+    livelli = [f"lev_{p}_mb" for p in LIVELLI] + [f"lev_{x}" for x in (
+        "surface", "2_m_above_ground", "10_m_above_ground", "entire_atmosphere",
+        "low_cloud_layer", "middle_cloud_layer", "high_cloud_layer")]
+    variabili = ["TMP", "DPT", "SPFH", "RH", "UGRD", "VGRD", "PRES", "TCDC", "LCDC", "MCDC", "HCDC"]
+    area = {
+        "leftlon": min(lons) - 0.25, "rightlon": max(lons) + 0.25,
+        "bottomlat": min(lats) - 0.25, "toplat": max(lats) + 0.25,
+    }
+    query = {
+        "dir": f"/gfs.{corsa:%Y%m%d}/{corsa:%H}/atmos",
+        "file": f"gfs.t{corsa:%H}z.pgrb2.0p25.f{step:03d}",
+        **{f"var_{v}": "on" for v in variabili},
+        **{k: "on" for k in livelli},
+        "subregion": "",
+        **area,
+    }
+    target = cache / f"{step}_{min(lats)}_{min(lons)}_{len(lats)}.grib2"
+    _http("https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl?" + urlencode(query), target)
+    return target
+
+
+def _campi_gfs(path, punti):
+    c = {}
+    quota = {k: np.full((len(LIVELLI), len(punti)), np.nan) for k in "tqruv"}
+    in_quota = {(0, 0): "t", (1, 0): "q", (1, 1): "r", (2, 2): "u", (2, 3): "v"}
+    al_suolo = {(0, 0): "t2", (0, 6): "d2", (2, 2): "u10", (2, 3): "v10", (3, 0): "sp",
+                (6, 1): "tcc", (6, 3): "lcc", (6, 4): "mcc", (6, 5): "hcc"}
+    for k, val in _leggi(path, punti):
+        codice = (k["parameterCategory"], k["parameterNumber"])
+        if k["productDefinitionTemplateNumber"] != 0:
+            continue  # salta le medie temporali
+        if k["typeOfLevel"] == "isobaricInhPa":
+            if codice in in_quota and k["level"] in LIVELLI:
+                quota[in_quota[codice]][LIVELLI.index(k["level"])] = val
+        elif codice in al_suolo and not (codice == (0, 0) and k["typeOfLevel"] == "surface"):
+            c[al_suolo[codice]] = val
+    return {**c, **quota}
+
+
+def _url_icon(corsa, var, step=0, livello=None):
+    quota = f"/lvt1/100/lv1/{livello * 100}" if livello else ""  # livello in Pa
+    return (f"https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/{var}{quota}"
+            f"/r/{corsa:%Y-%m-%dT%H}%3A00/s/PT{step:03d}H00M.grib2")
+
+
+def _file_icon(corsa, step, cache):
+    chiavi = [(v, None) for v in ("T_2M", "TD_2M", "U_10M", "V_10M", "PS", "CLCT", "CLCL", "CLCM", "CLCH")]
+    chiavi += [(v, p) for v in ("T", "RELHUM", "U", "V") for p in LIVELLI]
+    return {(v, p): (_url_icon(corsa, v, step, p), cache / f"{v}_{p or 'suolo'}_{step:03d}.grib2")
+            for v, p in chiavi}
+
+
+def _valori(path):
+    import eccodes as ec
+
+    with open(path, "rb") as f:
+        gid = ec.codes_grib_new_from_file(f)
+        try:
+            return ec.codes_get_values(gid)
+        finally:
+            ec.codes_release(gid)
+
+
+def _indici_icon(corsa, cache, punti):
+    """Griglia triangolare: cerca la cella più vicina a ogni punto."""
+    coordinate = []
+    for nome in ("CLAT", "CLON"):
+        target = cache / f"{nome}.grib2"
+        _http(_url_icon(corsa, nome), target)
+        coordinate.append(_valori(target))
+    clat, clon = coordinate
+    indici = []
+    for a, o in punti:
+        dist = (clat - a) ** 2 + (((clon - o + 180) % 360 - 180) * np.cos(np.radians(a))) ** 2
+        n = int(np.argmin(dist))
+        if dist[n] > 0.2 ** 2:
+            raise ValueError("punto fuori dal dominio ICON-EU")
+        indici.append(n)
+    return indici
+
+
+def _campi_icon(file, indici):
+    def val(var, livello=None):
+        return _valori(file[var, livello][1])[indici]
+
+    nomi = {"t2": "T_2M", "d2": "TD_2M", "u10": "U_10M", "v10": "V_10M", "sp": "PS",
+            "tcc": "CLCT", "lcc": "CLCL", "mcc": "CLCM", "hcc": "CLCH"}
+    c = {k: val(v) for k, v in nomi.items()}
+    for k, v in (("t", "T"), ("r", "RELHUM"), ("u", "U"), ("v", "V")):
+        c[k] = np.array([val(v, p) for p in LIVELLI])
+    # q sui livelli di pressione ricavata dall'umidità relativa
+    tc = c["t"] - 273.15
+    e = 6.112 * np.exp(17.67 * tc / (tc + 243.5)) * np.clip(c["r"], 0, 100) / 100
+    c["q"] = 0.622 * e / (np.array(LIVELLI, dtype=float)[:, None] - 0.378 * e)
+    return c
+
+
+def scarica_altro(modello, lats, lons, ore, passo, workers=4):
+    if modello == "icon-eu":
+        if not (29.5 <= min(lats) and max(lats) <= 70.5 and -23.5 <= min(lons) and max(lons) <= 62.5):
+            raise ValueError("punto fuori dal dominio ICON-EU")
+    steps = list(range(0, ore + 1, passo))
+    punti = [(float(a), float(o)) for a in lats for o in lons]
+    adesso = datetime.now(timezone.utc)
+    corsa = adesso.replace(hour=adesso.hour // 6 * 6, minute=0, second=0, microsecond=0)
+
+    for _ in range(6):  # cerca l'ultima corsa completa
+        cache = Path.home() / ".cache" / "skewt" / modello / f"{corsa:%Y%m%d%H}"
+        cache.mkdir(parents=True, exist_ok=True)
+        try:
+            if modello == "gfs":
+                _file_gfs(corsa, steps[-1], lats, lons, cache)
+            else:
+                ultimi = _file_icon(corsa, steps[-1], cache)
+                for chiave in (("CLCH", None), ("V", LIVELLI[-1])):
+                    _http(ultimi[chiave][0], metodo="HEAD")
+            break
+        except Exception as e:
+            errore = e
+            corsa -= timedelta(hours=6)
+    else:
+        raise RuntimeError(f"nessuna corsa disponibile, ultimo errore: {errore}")
+
+    indici = _indici_icon(corsa, cache, punti) if modello == "icon-eu" else None
+    tempi = []
+    for step in steps:
+        if modello == "gfs":
+            campi = _campi_gfs(_file_gfs(corsa, step, lats, lons, cache), punti)
+            time.sleep(1)  # NOMADS limita le richieste troppo ravvicinate
+        else:
+            file = _file_icon(corsa, step, cache)
+            with ThreadPoolExecutor(max_workers=max(1, workers * 2)) as pool:
+                list(pool.map(lambda x: _http(*x), file.values()))
+            campi = _campi_icon(file, indici)
+        tempi.append(_record(corsa, step, campi, len(lats), len(lons)))
+        print(f"{modello}: step +{step}h completato")
+    return {"corsa": f"{corsa:%d/%m/%Y %H}Z", "tempi": tempi}
+
+
+def scarica_modelli(nomi, lat, lon, raggio, ore, passo, workers):
+    n = max(0, int(round(raggio / 0.25)))
+    lats = np.round(lat * 4) / 4 + np.arange(n, -n - 1, -1) * 0.25
+    lons = np.round(lon * 4) / 4 + np.arange(-n, n + 1) * 0.25
+    modelli = {}
+    for nome in nomi:
+        try:
+            if nome == "ecmwf":
+                d = scarica(lat, lon, raggio, ore, passo, workers)
+                d = {"corsa": d["corsa"], "tempi": d["tempi"]}
+            else:
+                d = scarica_altro(nome, lats, lons, ore, passo, workers)
+            modelli[nome.upper()] = d
+        except Exception as e:
+            print(f"{nome}: non disponibile ({e})")
+    if not modelli:
+        raise SystemExit("Nessun modello scaricato")
+    return {"lats": lats.tolist(), "lons": lons.tolist(), "livelli": LIVELLI, "modelli": modelli}
+
+
 HTML = r"""<!doctype html>
 <html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Skew-T ECMWF</title>
+<title>Skew-T</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -180,6 +405,7 @@ details[open]{grid-column:1/-1}details p{margin:2px 0 4px 18px;color:#8d9aad}
 summary{cursor:pointer;display:flex;align-items:center;gap:3px;white-space:nowrap}
 summary input{margin:0;width:11px;height:11px}
 .sw{width:8px;height:8px;border-radius:2px;flex:none}
+select{background:#1d2633;color:inherit;border:1px solid #273140;border-radius:4px;font-size:12px}
 button{cursor:pointer;border:1px solid #273140;background:#1d2633;color:inherit;border-radius:4px;padding:1px 7px;font-size:11px}
 small{color:#8d9aad;font-size:10px}
 nav,.passo{display:none}
@@ -193,7 +419,7 @@ body{font-size:14px;padding:env(safe-area-inset-top) env(safe-area-inset-right) 
 #sk{flex:1 1 0;min-height:0;width:100%;height:0;max-width:none;aspect-ratio:auto}
 #lettura{white-space:normal;height:30px;line-height:15px;width:100%}
 button,.passo{display:inline-block;min-width:40px;height:40px;font-size:15px}
-#tempo{height:40px;min-width:0}
+#tempo{height:40px;min-width:0}select{height:40px;font-size:15px}
 aside{width:auto;height:34%;flex:none;max-height:none;overflow:hidden}
 nav{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
 nav button[aria-pressed=true]{background:#2f4a6b;border-color:#5b86bd}
@@ -214,15 +440,16 @@ small{display:none}
 </style></head><body>
 <div class="wrap">
 <div id="main">
+  <canvas id="sk"></canvas>
   <div class="bar">
     <button class="passo" id="prec" aria-label="Ora precedente">‹</button>
     <button id="play" title="Riproduci/Pausa">▶</button>
     <input type="range" id="tempo" min="0" value="0">
     <button class="passo" id="succ" aria-label="Ora successiva">›</button>
+    <select id="modello" aria-label="Modello"></select>
     <b id="quando"></b>
     <button id="reset-par" title="Ripristina T e Td al suolo. Rotella: zoom · Trascina: sposta · Doppio clic: reset vista · Trascina la linea bianca o i pallini: modifica particella">Reset</button>
   </div>
-  <canvas id="sk"></canvas>
   <div class="bar"><span id="lettura"></span></div>
 </div>
 <aside>
@@ -231,12 +458,14 @@ small{display:none}
   <div class="box" data-s="nubi"><table id="nubi"></table></div>
   <div class="box" data-s="indici"><div id="indici"></div><p id="spiega" hidden></p></div>
   <div class="box" data-s="curve"><div id="legenda"></div></div>
-  <small>ECMWF IFS 0,25° · Open Data (CC BY 4.0). Nubi: stime automatiche.</small>
+  <small>Dati: ECMWF IFS (CC BY 4.0), NOAA GFS, DWD ICON-EU. Nubi: stime automatiche.</small>
 </aside>
 </div>
 <script>
 const D = __DATA__;
 const $ = id => document.getElementById(id);
+let modello=Object.keys(D.modelli)[0];
+Object.assign(D,D.modelli[modello]);
 const CURVE = [
  ["T","Temperatura","#d62728","Temperatura dell'aria alle varie quote. Dove cresce salendo c'è un'inversione: strato stabile che blocca i moti verticali."],
  ["Td","Punto di rugiada","#2ca02c","Temperatura a cui l'aria diventa satura. Vicina a T: aria umida, probabili nubi. Lontana: aria secca."],
@@ -676,6 +905,15 @@ const scheda=t=>{ document.body.dataset.tab=t;
 };
 document.querySelector("nav").onclick=e=>{ if(e.target.dataset.t) scheda(e.target.dataset.t); };
 scheda("indici");
+for(const n of Object.keys(D.modelli)) $("modello").add(new Option(n,n));
+$("modello").onchange=e=>{
+  const ora=D.tempi[it].valida;  // resta sulla stessa ora di validità, se c'è
+  modello=e.target.value; Object.assign(D,D.modelli[modello]);
+  const i=D.tempi.findIndex(x=>x.valida===ora);
+  it=i>=0?i:Math.min(it,D.tempi.length-1);
+  $("tempo").max=D.tempi.length-1; $("tempo").value=it; carica();
+  if(i<0) $("lettura").textContent=`${modello} non ha le ${ora}: mostro ${D.tempi[it].valida}`;
+};
 dimensiona();
 carica();
 new ResizeObserver(()=>{ dimensiona(); disegna(); }).observe(sk);
@@ -688,23 +926,28 @@ def main():
     ap.add_argument("--lat", type=float, default=42.491205)
     ap.add_argument("--lon", type=float, default=14.021875)
     ap.add_argument("--raggio", type=float, default=0.25, help="gradi attorno al punto")
-    ap.add_argument("--ore", type=int, default=36, help="orizzonte di previsione")
+    ap.add_argument("--ore", type=int, default=72, help="orizzonte di previsione (massimo 72)")
     ap.add_argument("--passo", type=int, default=3, help="passo temporale in ore (es. 3 o 6)")
     ap.add_argument("--workers", type=int, default=4, help="download paralleli per step")
     ap.add_argument("-o", "--output", default="skewt.html")
     ap.add_argument("--no-server", action="store_true", help="crea solo il file HTML")
     ap.add_argument("--lan", action="store_true", help="apri il grafico anche dallo smartphone (stessa rete Wi-Fi)")
+    ap.add_argument("--modelli", default="ecmwf,gfs,icon-eu", help="elenco tra ecmwf, gfs, icon-eu")
     args = ap.parse_args()
-    if args.passo < 3 or args.passo % 3 or args.ore < 0 or args.ore > 144:
-        ap.error("--passo deve essere un multiplo di 3 e --ore tra 0 e 144")
+    nomi = [x.strip().lower() for x in args.modelli.split(",") if x.strip()]
+    if not nomi or set(nomi) - {"ecmwf", "gfs", "icon-eu"}:
+        ap.error("--modelli accetta solo ecmwf, gfs, icon-eu")
+    if args.passo < 3 or args.passo % 3 or args.ore < 0 or args.ore > 72:
+        ap.error("--passo deve essere un multiplo di 3 e --ore tra 0 e 72")
 
-    dati = scarica(
+    dati = scarica_modelli(
+        nomi,
         args.lat,
         args.lon,
         args.raggio,
         args.ore,
         args.passo,
-        workers=args.workers,
+        args.workers,
     )
     out = Path(args.output).resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
