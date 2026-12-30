@@ -2,7 +2,7 @@ name: Skew-T
 
 on:
   schedule:
-    - cron: "30 8,20 * * *"   # UTC
+    - cron: "30 7,19 * * *"   # UTC
   workflow_dispatch:
 
 permissions:
