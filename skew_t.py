@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# pip install ecmwf-opendata cfgrib eccodes numpy
+# pip install ecmwf-opendata cfgrib eccodes numpy xarray
 import argparse
 import bz2
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
+import shutil
 import socket
 import time
 from urllib.parse import quote, urlencode
@@ -16,6 +17,13 @@ import webbrowser
 import numpy as np
 
 LIVELLI = [1000, 925, 850, 700, 600, 500, 400, 300, 250, 200, 150, 100]
+
+
+def _pulisci_cache(attuale):
+    """Elimina le cartelle delle altre corse (nome AAAAMMGGHH)."""
+    for p in attuale.parent.iterdir():
+        if p != attuale and p.is_dir() and len(p.name) == 10 and p.name.isdigit():
+            shutil.rmtree(p, ignore_errors=True)
 
 
 def _scarica_file(client, target, **richiesta):
@@ -131,6 +139,7 @@ def scarica(lat, lon, raggio, ore, passo, workers=4):
     risultati_by_step = {}
     cache = Path.home() / ".cache" / "skewt" / f"{corsa:%Y%m%d%H}"
     cache.mkdir(parents=True, exist_ok=True)
+    _pulisci_cache(cache)
     with ThreadPoolExecutor(max_workers=min(workers, len(steps) or 1)) as pool:
         futures = {
             pool.submit(_scarica_step, corsa, step, lats, lons, cache): step
@@ -339,6 +348,7 @@ def scarica_altro(modello, lats, lons, ore, passo, workers=4):
     else:
         raise RuntimeError(f"nessuna corsa disponibile, ultimo errore: {errore}")
 
+    _pulisci_cache(cache)
     indici = _indici_icon(corsa, cache, punti) if modello == "icon-eu" else None
     tempi = []
     for step in steps:
@@ -470,7 +480,7 @@ const CURVE = [
  ["T","Temperatura","#d62728","Temperatura dell'aria alle varie quote. Dove cresce salendo c'è un'inversione: strato stabile che blocca i moti verticali."],
  ["Td","Punto di rugiada","#2ca02c","Temperatura a cui l'aria diventa satura. Vicina a T: aria umida, probabili nubi. Lontana: aria secca."],
  ["P","Particella","#f0f0f0","Percorso di una bolla d'aria sollevata dal suolo: adiabatica secca fino all'LCL, poi satura. A destra di T è più calda e sale da sola."],
- ["nubi","Nubi e nebbia","#8795a5","Copertura dal modello ECMWF (totale, basse, medie, alte); quota degli strati stimata dove l'umidità relativa supera il 70%, nebbia con aria satura e vento debole al suolo."],
+ ["nubi","Nubi e nebbia","#8795a5","Copertura dal modello selezionato (totale, basse, medie, alte); quota degli strati stimata dove l'umidità relativa supera il 70%, nebbia con aria satura e vento debole al suolo."],
  ["Tw","Bulbo umido","#00bcd4","Temperatura raggiunta dall'aria per sola evaporazione. Vicino a 0 °C la precipitazione può essere nevosa."],
  ["CAPE","Area CAPE","#ff9896","Energia disponibile per la convezione. Più è ampia, più forti possono essere le correnti ascendenti."],
  ["CIN","Area CIN","#9ec5fe","Energia che inibisce il sollevamento: va vinta perché parta il temporale."],
@@ -694,7 +704,7 @@ function barba(x,y,u,v){
   let n=Math.round(Math.hypot(u,v)/5)*5;
   ctx.strokeStyle=ctx.fillStyle="#c5cedb"; ctx.lineWidth=1.2;
   if(!n){ ctx.beginPath(); ctx.arc(x,y,3,0,7); ctx.stroke(); return; }
-  ctx.save(); ctx.translate(x,y); ctx.rotate(Math.atan2(-u,-v)); ctx.scale(.72,.72); ctx.lineWidth=1.6;
+  ctx.save(); ctx.translate(x,y); ctx.rotate(Math.atan2(-u,-v)); ctx.scale(.72,.72); ctx.translate(0,15); ctx.lineWidth=1.6; // ruota attorno al centro dell'asta
   ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0,-30); ctx.stroke();
   let d=-30;
   while(n>=50){ ctx.beginPath(); ctx.moveTo(0,d); ctx.lineTo(11,d+2); ctx.lineTo(0,d+6); ctx.fill(); d+=8; n-=50; }
@@ -922,7 +932,7 @@ new ResizeObserver(()=>{ dimensiona(); disegna(); }).observe(sk);
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Skew-T ECMWF interattivo in HTML")
+    ap = argparse.ArgumentParser(description="Skew-T interattivo in HTML (ECMWF, GFS, ICON-EU)")
     ap.add_argument("--lat", type=float, default=42.491205)
     ap.add_argument("--lon", type=float, default=14.021875)
     ap.add_argument("--raggio", type=float, default=0.25, help="gradi attorno al punto")
@@ -954,7 +964,10 @@ def main():
     safe_json = json.dumps(dati).replace("</", "<\\/")
     out.write_text(HTML.replace("__DATA__", safe_json), encoding="utf-8")
     print(out)
+    mancanti = [n for n in nomi if n.upper() not in dati["modelli"]]
     if args.no_server:
+        if mancanti:  # il file è scritto, ma l'esito segnala l'errore
+            raise SystemExit(f"Modelli mancanti: {', '.join(mancanti)}")
         return
 
     pagina = out.read_bytes()
