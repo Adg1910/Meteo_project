@@ -1,0 +1,60 @@
+*{box-sizing:border-box}
+body{margin:0;background:#0b0f15;color:#dbe2ec;color-scheme:dark;font:12px/1.3 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{display:flex;gap:6px;justify-content:center;align-items:flex-start;padding:4px}
+#main,.box{background:#131a23;border:1px solid #273140;border-radius:6px;padding:4px}
+.bar{display:flex;gap:6px;align-items:center;width:0;min-width:100%;white-space:nowrap}
+#tempo{flex:1;min-width:60px}
+#sk{display:block;height:calc(100vh - 62px);aspect-ratio:1;max-width:calc(100vw - 346px);object-fit:contain;cursor:crosshair;touch-action:none}
+#lettura{overflow:hidden;text-overflow:ellipsis;font-size:11px;height:15px}
+aside{width:320px;display:flex;flex-direction:column;gap:4px;max-height:calc(100vh - 8px);overflow:auto}
+#mappa{height:130px;margin-top:2px;border-radius:4px}
+table{width:100%;border-collapse:collapse;font-size:11px}
+td{padding:0}td:last-child{text-align:right;font-weight:600}
+#indici{display:flex;gap:10px;font-size:11px;line-height:1.45;white-space:nowrap}
+#indici table{width:auto}
+#indici td[data-i]{cursor:pointer;text-decoration:underline dotted}
+#spiega{margin:4px 0 0;padding-top:4px;border-top:1px solid #273140;font-size:11px}
+#indici td:first-child{padding-right:6px;color:#8d9aad}
+#indici td:last-child{text-align:left}
+#legenda{display:grid;grid-template-columns:1fr 1fr;font-size:11px}
+details[open]{grid-column:1/-1}details p{margin:2px 0 4px 18px;color:#8d9aad}
+summary{cursor:pointer;display:flex;align-items:center;gap:3px;white-space:nowrap}
+summary input{margin:0;width:11px;height:11px}
+.sw{width:8px;height:8px;border-radius:2px;flex:none}
+select{background:#1d2633;color:inherit;border:1px solid #273140;border-radius:4px;font-size:12px}
+button{cursor:pointer;border:1px solid #273140;background:#1d2633;color:inherit;border-radius:4px;padding:1px 7px;font-size:11px}
+small{color:#8d9aad;font-size:10px}
+#odo,#pr{display:block;width:100%;height:auto;flex:none}#pr{cursor:pointer}
+aside>.box{flex:none}
+nav,.passo{display:none}
+@media (max-width:700px),(pointer:coarse) and (max-height:500px){
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-size:14px;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wrap{flex-direction:column;align-items:stretch;height:100%;padding:3px;gap:3px}
+#main{flex:1;min-height:0;display:flex;flex-direction:column;padding:2px}
+.bar{width:auto;min-width:0;flex-wrap:wrap;gap:4px}
+#quando{order:-1;width:100%;text-align:center;font-size:12px}
+#sk{flex:1 1 0;min-height:0;width:100%;height:0;max-width:none;aspect-ratio:auto}
+#lettura{white-space:normal;height:30px;line-height:15px;width:100%}
+button,.passo{display:inline-block;min-width:40px;height:40px;font-size:15px}
+nav button{min-width:0;padding:0;font-size:12px}
+#tempo{height:40px;min-width:0}select{height:40px;font-size:15px}
+aside{width:auto;height:34%;flex:none;max-height:none;overflow:hidden}
+nav{display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
+nav button[aria-pressed=true]{background:#2f4a6b;border-color:#5b86bd}
+aside .box{display:none;flex:1;min-height:0;overflow:auto}
+body[data-tab=indici] [data-s=indici],body[data-tab=nubi] [data-s=nubi],body[data-tab=curve] [data-s=curve],body[data-tab=odo] [data-s=odo],body[data-tab=pioggia] [data-s=pioggia]{display:block}
+body[data-tab=mappa] [data-s=mappa]{display:flex;flex-direction:column}
+#mappa{height:auto;flex:1;min-height:100px}
+#indici{justify-content:space-between;font-size:13px;gap:6px}
+#indici td{padding:5px 0}
+#spiega,table,#legenda{font-size:13px}
+summary{min-height:36px}summary input{width:20px;height:20px}
+small{display:none}
+#quando{white-space:normal}
+#odo{height:calc(100% - 22px);object-fit:contain}
+}
+@media (orientation:landscape) and (pointer:coarse) and (max-height:500px){
+.wrap{flex-direction:row}aside{width:42%;height:auto}#quando{width:auto;order:0}#lettura{height:15px;white-space:nowrap}
+}
+.leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.85)}

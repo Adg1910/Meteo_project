@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Skew-T</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+__CSS__
+</style></head><body>
+<div class="wrap">
+<div id="main">
+  <canvas id="sk"></canvas>
+  <div class="bar">
+    <button class="passo" id="prec" aria-label="Ora precedente">‹</button>
+    <button id="play" title="Riproduci/Pausa">▶</button>
+    <input type="range" id="tempo" min="0" value="0">
+    <button class="passo" id="succ" aria-label="Ora successiva">›</button>
+    <select id="modello" aria-label="Modello"></select>
+    <b id="quando"></b>
+    <button id="reset-par" title="Ripristina T e Td al suolo. Rotella: zoom · Trascina: sposta · Doppio clic: reset vista · Trascina la linea bianca o i pallini: modifica particella">Reset</button>
+  </div>
+  <div class="bar"><span id="lettura"></span></div>
+</div>
+<aside>
+  <nav><button data-t="indici">Indici</button><button data-t="nubi">Nubi</button><button data-t="mappa">Mappa</button><button data-t="odo">Odo</button><button data-t="pioggia">Pioggia</button><button data-t="curve">Curve</button></nav>
+  <div class="box" data-s="mappa"><b id="punto"></b><div id="mappa"></div></div>
+  <div class="box" data-s="nubi"><table id="nubi"></table></div>
+  <div class="box" data-s="indici"><div id="indici"></div><p id="spiega" hidden></p></div>
+  <div class="box" data-s="odo"><b>Odografo</b> <small>0-12 km, nodi</small><canvas id="odo" width="600" height="520"></canvas></div>
+  <div class="box" data-s="pioggia"><b id="pr-titolo">Precipitazione</b><canvas id="pr" width="600" height="220"></canvas></div>
+  <div class="box" data-s="curve"><div id="legenda"></div></div>
+  <small>Dati: ECMWF IFS (CC BY 4.0), NOAA GFS, DWD ICON-EU. Nubi: stime automatiche.</small>
+</aside>
+</div>
+<script>
+__JS__
+</script></body></html>
