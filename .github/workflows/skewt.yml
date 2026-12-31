@@ -21,7 +21,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install ecmwf-opendata cfgrib eccodes numpy xarray
-      - run: python skew_t.py --no-server -o "$CARTELLA/skewt.html"
+      - id: genera
+        continue-on-error: true  # pubblica anche se manca un modello
+        run: python skew_t.py --no-server -o "$CARTELLA/skewt.html"
       - name: Pubblica
         env:
           GH_TOKEN: ${{ github.token }}
@@ -34,3 +36,6 @@ jobs:
           git pull --rebase
           git push
           gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      - name: Segnala errori
+        if: steps.genera.outcome == 'failure'
+        run: exit 1
