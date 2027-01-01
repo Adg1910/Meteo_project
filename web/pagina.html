@@ -2,35 +2,53 @@
 <html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Skew-T</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 __CSS__
 </style></head><body>
-<div class="wrap">
-<div id="main">
-  <canvas id="sk"></canvas>
-  <div class="bar">
-    <button class="passo" id="prec" aria-label="Ora precedente">‹</button>
-    <button id="play" title="Riproduci/Pausa">▶</button>
-    <input type="range" id="tempo" min="0" value="0">
-    <button class="passo" id="succ" aria-label="Ora successiva">›</button>
-    <select id="modello" aria-label="Modello"></select>
-    <b id="quando"></b>
-    <button id="reset-par" title="Ripristina T e Td al suolo. Rotella: zoom · Trascina: sposta · Doppio clic: reset vista · Trascina la linea bianca o i pallini: modifica particella">Reset</button>
+<div class="app">
+<header>
+  <div class="luogo"><h1 id="punto"></h1><p id="quando"></p></div>
+  <dl id="sintesi"></dl>
+  <div class="scelte">
+    <div id="modello" class="gruppo" role="group" aria-label="Modello"></div>
+    <button id="tema" title="Tema chiaro o scuro" aria-label="Tema chiaro o scuro">◐</button>
   </div>
-  <div class="bar"><span id="lettura"></span></div>
-</div>
+</header>
+
+<main class="carta">
+  <div class="tela"><canvas id="sk"></canvas></div>
+  <div class="piede">
+    <span id="lettura"></span>
+    <button id="reset-par" title="Rotella: zoom. Trascina: sposta. Doppio clic: reset vista. Trascina la linea tratteggiata o i pallini per modificare la particella">Ripristina</button>
+  </div>
+</main>
+
 <aside>
-  <nav><button data-t="indici">Indici</button><button data-t="nubi">Nubi</button><button data-t="mappa">Mappa</button><button data-t="odo">Odo</button><button data-t="pioggia">Pioggia</button><button data-t="curve">Curve</button></nav>
-  <div class="box" data-s="mappa"><b id="punto"></b><div id="mappa"></div></div>
-  <div class="box" data-s="nubi"><table id="nubi"></table></div>
-  <div class="box" data-s="indici"><div id="indici"></div><p id="spiega" hidden></p></div>
-  <div class="box" data-s="odo"><b>Odografo</b> <small>0-12 km, nodi</small><canvas id="odo" width="600" height="520"></canvas></div>
-  <div class="box" data-s="pioggia"><b id="pr-titolo">Precipitazione</b><canvas id="pr" width="600" height="220"></canvas></div>
-  <div class="box" data-s="curve"><div id="legenda"></div></div>
-  <small>Dati: ECMWF IFS (CC BY 4.0), NOAA GFS, DWD ICON-EU. Nubi: stime automatiche.</small>
+  <nav role="group" aria-label="Schede"><button data-t="indici">Indici</button><button data-t="nubi">Nubi</button><button data-t="mappa">Mappa</button><button data-t="odo">Odografo</button><button data-t="pioggia">Pioggia</button><button data-t="curve">Curve</button></nav>
+  <section data-s="indici"><div id="indici"></div><p id="spiega">Tocca un indice per la spiegazione.</p></section>
+  <section data-s="nubi"><table id="nubi"></table></section>
+  <section data-s="mappa"><div id="mappa"></div></section>
+  <section data-s="odo"><h2>Vento 0-12 km, nodi</h2><canvas id="odo" width="600" height="520"></canvas></section>
+  <section data-s="pioggia"><h2 id="pr-titolo">Precipitazione</h2><canvas id="pr" width="600" height="300"></canvas></section>
+  <section data-s="curve"><div id="legenda"></div></section>
+  <footer>Dati: ECMWF IFS (CC BY 4.0), NOAA GFS, DWD ICON-EU. Nubi: stime automatiche.</footer>
 </aside>
+
+<div class="linea-tempo">
+  <div class="comandi">
+    <button id="prec" aria-label="Ora precedente">‹</button>
+    <button id="play" aria-label="Riproduci o pausa">▶</button>
+    <button id="succ" aria-label="Ora successiva">›</button>
+  </div>
+  <div class="nastro">
+    <canvas id="nastro"></canvas>
+    <input type="range" id="tempo" min="0" value="0" aria-label="Ora di previsione">
+  </div>
+</div>
 </div>
 <script>
 __JS__
