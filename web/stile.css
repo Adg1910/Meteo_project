@@ -65,7 +65,7 @@ details p{padding:6px 0 8px 24px;color:var(--muted)}
 .comandi{display:flex;gap:4px;align-items:center}
 .comandi button{width:40px;height:40px;padding:0;font-size:18px}
 #play{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.nastro{flex:1;position:relative;height:84px;border-radius:8px;min-width:0}
+.nastro{flex:1;position:relative;height:56px;border-radius:8px;min-width:0}
 #nastro{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;touch-action:none}
 #tempo{position:absolute;opacity:0;pointer-events:none;inset:0;width:100%}
 
@@ -102,7 +102,7 @@ details p{padding:6px 0 8px 24px;color:var(--muted)}
 
 /* desktop: grafico quadrato, pagina stretta ai lati e centrata */
 @media (min-width:701px) and (pointer:fine), (min-width:701px) and (min-height:501px){
-  .app{grid-template-columns:minmax(0,max(520px,calc(100dvh - 233px))) 380px;justify-content:center}
+  .app{grid-template-columns:minmax(0,max(520px,calc(100dvh - 205px))) 380px;justify-content:center}
   header{gap:8px 18px;flex-wrap:wrap}
   #sintesi{gap:18px}
   .scelte{margin-left:auto}
