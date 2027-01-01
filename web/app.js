@@ -5,7 +5,7 @@ Object.assign(D,D.modelli[modello]);
 const CURVE = [
  ["T","Temperatura","#d62728","Temperatura dell'aria alle varie quote. Dove cresce salendo c'è un'inversione: strato stabile che blocca i moti verticali."],
  ["Td","Punto di rugiada","#2ca02c","Temperatura a cui l'aria diventa satura. Vicina a T: aria umida, probabili nubi. Lontana: aria secca."],
- ["P","Particella","#f0f0f0","Percorso di una bolla d'aria sollevata dal suolo: adiabatica secca fino all'LCL, poi satura. A destra di T è più calda e sale da sola."],
+ ["P","Particella","var(--ink)","Percorso di una bolla d'aria sollevata dal suolo: adiabatica secca fino all'LCL, poi satura. A destra di T è più calda e sale da sola."],
  ["nubi","Nubi e nebbia","#8795a5","Copertura dal modello selezionato (totale, basse, medie, alte); quota degli strati stimata dove l'umidità relativa supera il 70%, nebbia con aria satura e vento debole al suolo."],
  ["Tw","Bulbo umido","#00bcd4","Temperatura raggiunta dall'aria per sola evaporazione. Vicino a 0 °C la precipitazione può essere nevosa."],
  ["CAPE","Area CAPE","#ff9896","Energia disponibile per la convezione. Più è ampia, più forti possono essere le correnti ascendenti."],
@@ -14,7 +14,7 @@ const CURVE = [
  ["dry","Adiabatiche secche","#c98a4b","Raffreddamento di una particella non satura che sale (circa 9,8 °C/km)."],
  ["moist","Adiabatiche sature","#3a8fb7","Raffreddamento di una particella satura: più lento, perché la condensazione libera calore."],
  ["mix","Rapporto di mescolanza","#8a63b8","Linee a contenuto di vapore costante (g/kg). Da Td al suolo indicano dove avviene la condensazione."],
- ["vento","Barbe del vento","#c5cedb","Indicano la provenienza del vento. Mezza barba 5 nodi, barba intera 10, triangolo 50."]
+ ["vento","Barbe del vento","var(--muted)","Indicano la provenienza del vento. Mezza barba 5 nodi, barba intera 10, triangolo 50."]
 ];
 const vis = Object.fromEntries(CURVE.map(c => [c[0], c[0]!=="Tw"]));
 
@@ -204,17 +204,24 @@ function extra(s){
   return {odo,cella:[cx*1.94384,cy*1.94384],mu,ml,dc:Math.max(dc,0),zero,neve,s1:shear(1000),s6:shear(6000),h1:srh(1000),h3:srh(3000)};
 }
 
+/* colori del tema */
+const C={};
+function colori(){ const s=getComputedStyle(document.documentElement);
+  for(const k of ["panel","ink","muted","line","soft","accent","rain","temp","dew","zero","cloud"]) C[k]=s.getPropertyValue("--"+k).trim(); }
+const FONT="Barlow,system-ui,sans-serif";
+
 /* grafico */
 const sk=$("sk"), ctx=sk.getContext("2d"), MQ=matchMedia("(max-width:700px),(pointer:coarse) and (max-height:500px)");
 let W, H, M, PW, PH, SK;
 const PB=1050, PT=100, T0=-40, T1=45;
 let view={s:1,x:0,y:0}, it=0, gi=Math.floor(D.lats.length/2), gj=Math.floor(D.lons.length/2);
 let S=null, A, N, E, t0, td0, tdBaseDrag, mouse=null, drag=null, timer=null;
-const dpr=window.devicePixelRatio||1; function dimensiona(){
-  const mob=MQ.matches, r=sk.getBoundingClientRect();
-  W=mob?Math.max(200,Math.round(r.width)):820; H=mob?Math.max(200,Math.round(r.height)):820;
-  M=mob?{l:30,r:32,t:6,b:20}:{l:92,r:70,t:14,b:34};
-  PW=W-M.l-M.r; PH=H-M.t-M.b; SK=mob?Math.min(PH,PW*.75):PH;
+const dpr=window.devicePixelRatio||1;
+function dimensiona(){
+  const r=sk.getBoundingClientRect(), mob=r.width<560;
+  W=Math.max(200,Math.round(r.width)); H=Math.max(200,Math.round(r.height));
+  M=mob?{l:30,r:32,t:6,b:20}:{l:92,r:58,t:10,b:28};
+  PW=W-M.l-M.r; PH=H-M.t-M.b; SK=Math.min(PH,PW*.75);
   sk.width=W*dpr; sk.height=H*dpr; view={s:1,x:0,y:0};
 }
 const fy = p => Math.log(PB/p)/Math.log(PB/PT);
@@ -230,7 +237,7 @@ function linea(pts,col,w=1,dash=[]){
 const serie=(f,a=PB,b=PT)=>{const r=[]; for(let p=a;p>=b;p-=10) r.push([f(p),p]); return r;};
 function barba(x,y,u,v){
   let n=Math.round(Math.hypot(u,v)/5)*5;
-  ctx.strokeStyle=ctx.fillStyle="#c5cedb"; ctx.lineWidth=1.2;
+  ctx.strokeStyle=ctx.fillStyle=C.muted; ctx.lineWidth=1.2;
   if(!n){ ctx.beginPath(); ctx.arc(x,y,3,0,7); ctx.stroke(); return; }
   ctx.save(); ctx.translate(x,y); ctx.rotate(Math.atan2(-u,-v)); ctx.scale(.72,.72); ctx.translate(0,15); ctx.lineWidth=1.6; // ruota attorno al centro dell'asta
   ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0,-30); ctx.stroke();
@@ -243,10 +250,10 @@ function barba(x,y,u,v){
 function disegna(){
   ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
   ctx.save(); ctx.beginPath(); ctx.rect(M.l,M.t,PW,PH); ctx.clip();
-  if(vis.iso) for(let t=-120;t<=50;t+=10) linea([[t,PB],[t,PT]],t===0?"#22c7e8":"#2c3746",t===0?1.8:1);
+  if(vis.iso) for(let t=-120;t<=50;t+=10) linea([[t,PB],[t,PT]],t===0?C.zero:C.line,t===0?1.8:1);
   if(vis.nubi){
-    const fascia=(b,t,col,nome)=>{ ctx.fillStyle=col; ctx.fillRect(M.l,Y(t),PW,Math.max(Y(b)-Y(t),3)); ctx.fillStyle="#aab6c8"; ctx.font="10px system-ui"; ctx.fillText(nome,M.l+4,Y(t)+10); };
-    for(const c of N.strati) fascia(c.base,c.top,`rgba(120,135,150,${c.alfa})`,c.nome);
+    const fascia=(b,t,col,nome)=>{ ctx.fillStyle=col; ctx.fillRect(M.l,Y(t),PW,Math.max(Y(b)-Y(t),3)); ctx.fillStyle=C.ink; ctx.font="11px "+FONT; ctx.fillText(nome,M.l+4,Y(t)+10); };
+    for(const c of N.strati) fascia(c.base,c.top,`rgba(${C.cloud},${c.alfa})`,c.nome);
     if(N.suolo&&N.suolo.top) fascia(N.suolo.base,N.suolo.top,"rgba(230,190,40,.45)",N.suolo.nome);
     if(N.conv) fascia(N.conv.base,N.conv.top,"rgba(150,90,200,.12)",N.conv.nome+" (possibili)");
   }
@@ -258,7 +265,7 @@ function disegna(){
   if(vis.mix) for(const w of [1,2,4,7,10,16,24]){
     const f=p=>tdDaE(w/1000*p/(0.622+w/1000));
     linea(serie(f,PB,400),"#8a63b888",1,[4,4]);
-    ctx.fillStyle="#8a63b8"; ctx.font="10px system-ui"; ctx.fillText(w,X(f(400),400)-4,Y(400)-4);
+    ctx.fillStyle="#8a63b8"; ctx.font="11px "+FONT; ctx.fillText(w,X(f(400),400)-4,Y(400)-4);
   }
   for(let i=1;i<A.par.length;i++){
     const q=A.par[i], a=A.par[i-1];
@@ -267,33 +274,35 @@ function disegna(){
     ctx.moveTo(X(a.te,a.p),Y(a.p)); ctx.lineTo(X(a.t,a.p),Y(a.p)); ctx.lineTo(X(q.t,q.p),Y(q.p)); ctx.lineTo(X(q.te,q.p),Y(q.p)); ctx.fill();
   }
   if(vis.Tw) linea(S.p.map((p,i)=>[bulbo(p,S.t[i],S.td[i]),p]),"#00bcd4",1.6);
-  if(vis.T) linea(S.p.map((p,i)=>[S.t[i],p]),"#d62728",2.6);
-  if(vis.Td) linea(S.p.map((p,i)=>[S.td[i],p]),"#2ca02c",2.6);
+  if(vis.T) linea(S.p.map((p,i)=>[S.t[i],p]),C.temp,2.8);
+  if(vis.Td) linea(S.p.map((p,i)=>[S.td[i],p]),C.dew,2.8);
   if(vis.P){
-    linea(A.par.map(q=>[q.t,q.p]),"#f0f0f0",1.8,[7,4]);
-    ctx.fillStyle="#f0f0f0"; ctx.font="bold 11px system-ui";
+    linea(A.par.map(q=>[q.t,q.p]),C.ink,1.8,[7,4]);
+    ctx.fillStyle=C.ink; ctx.font="600 12px "+FONT;
+    let ultimaY=Infinity;
     for(const [n,p] of [["LCL",A.pL],["LFC",A.lfc],["EL",A.el]]){
       if(isNaN(p)) continue; const q=A.par.reduce((m,r)=>Math.abs(r.p-p)<Math.abs(m.p-p)?r:m);
       ctx.beginPath(); ctx.arc(X(q.t,p),Y(p),3,0,7); ctx.fill(); const testo=`${n} ${Math.round(quota(S,p)/10)*10} m`; // LCL a sinistra per non coprire LFC
-      ctx.fillText(testo,n==="LCL"?X(q.t,p)-ctx.measureText(testo).width-22:X(q.t,p)+7,Y(p)+4);
+      let ty=Y(p)+4; if(n!=="LCL"){ ty=Math.min(ty,ultimaY-14); ultimaY=ty; }
+      ctx.fillText(testo,n==="LCL"?X(q.t,p)-ctx.measureText(testo).width-22:X(q.t,p)+7,ty);
     }
   }
-  for(const [t,col] of [[t0,"#d62728"],[td0,"#2ca02c"]]){
-    ctx.beginPath(); ctx.arc(X(t,S.p[0]),Y(S.p[0]),MQ.matches?8:6,0,7); ctx.fillStyle=col; ctx.fill(); ctx.strokeStyle="#fff"; ctx.lineWidth=1.5; ctx.stroke();
+  for(const [t,col] of [[t0,C.temp],[td0,C.dew]]){
+    ctx.beginPath(); ctx.arc(X(t,S.p[0]),Y(S.p[0]),MQ.matches?8:6,0,7); ctx.fillStyle=col; ctx.fill(); ctx.strokeStyle=C.panel; ctx.lineWidth=2; ctx.stroke();
   }
-  if(mouse){ ctx.strokeStyle="#fff8"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(M.l,mouse.y); ctx.lineTo(M.l+PW,mouse.y); ctx.stroke(); }
+  if(mouse){ ctx.strokeStyle=C.muted; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(M.l,mouse.y); ctx.lineTo(M.l+PW,mouse.y); ctx.stroke(); }
   ctx.restore();
-  ctx.strokeStyle="#5a687c"; ctx.lineWidth=1; ctx.strokeRect(M.l,M.t,PW,PH);
-  ctx.fillStyle="#b7c2d1"; ctx.font="11px system-ui";
+  ctx.strokeStyle=C.line; ctx.lineWidth=1; ctx.strokeRect(M.l,M.t,PW,PH);
+  ctx.fillStyle=C.muted; ctx.font="12px "+FONT;
   for(const p of [1000,925,850,700,600,500,400,300,250,200,150,100]){
-    const y=Y(p); if(y>=M.t&&y<=M.t+PH){ const z=quota(S,p); ctx.fillText(MQ.matches?p:isNaN(z)?`${p} hPa`:`${p} · ${Math.round(z/10)*10} m`,MQ.matches?2:6,y+4); }
+    const y=Y(p); if(y>=M.t&&y<=M.t+PH){ const z=quota(S,p); ctx.fillText(W<560?p:isNaN(z)?`${p} hPa`:`${p} · ${Math.round(z/10)*10} m`,W<560?2:6,y+4); }
   }
   for(let t=-120;t<=50;t+=10){ const x=(M.l+PW*(t-T0)/(T1-T0)+fy(Pdi(M.t+PH))*SK)*view.s+view.x;
     if(x>=M.l&&x<=M.l+PW) ctx.fillText(t+"°",x-8,M.t+PH+16); }
-  ctx.fillText(MQ.matches?"hPa":"hPa · m suolo",2,M.t+PH+16);
+  ctx.fillText(W<560?"hPa":"hPa · m suolo",2,M.t+PH+16);
   if(vis.vento){
     let ultima=Infinity; // salta i livelli troppo vicini (ricompaiono con lo zoom)
-    S.p.forEach((p,i)=>{ const y=Y(p); if(y>=M.t&&y<=M.t+PH&&ultima-y>=18){ barba(W-(MQ.matches?16:32),y,S.u[i],S.v[i]); ultima=y; } });
+    S.p.forEach((p,i)=>{ const y=Y(p); if(y>=M.t&&y<=M.t+PH&&ultima-y>=18){ barba(W-(W<560?16:28),y,S.u[i],S.v[i]); ultima=y; } });
   }
 }
 function lettura(){
@@ -331,6 +340,11 @@ function indici(){
    ["SRH 0-1",f(E.h1)],
    ["SRH 0-3",f(E.h3)]
   ]].map(c=>`<table>${c.map(riga).join("")}</table>`).join("");
+  mostraSpiega();
+}
+function mostraSpiega(){
+  document.querySelectorAll("#indici td[data-i]").forEach(td=>td.parentNode.classList.toggle("scelto",td.dataset.i===scelto));
+  $("spiega").textContent=scelto?`${scelto}: ${SPIEGA[scelto]}`:"Tocca un indice per la spiegazione.";
 }
 function elencoNubi(){
   const m=x=>isNaN(x)?"n/d":(Math.round(x/100)*100).toFixed(0);
@@ -347,7 +361,7 @@ function odografo(){
   const c=$("odo").getContext("2d"), o=E.odo, [cx,cy]=E.cella;
   const max=Math.ceil(Math.max(20,...o.map(r=>Math.hypot(r[1],r[2])))/20)*20;
   const x0=300, y0=260, k=240/max;
-  c.clearRect(0,0,600,520); c.font="20px system-ui"; c.lineWidth=1.5; c.strokeStyle="#2c3746"; c.fillStyle="#8d9aad";
+  c.clearRect(0,0,600,520); c.font="20px "+FONT; c.lineWidth=1.5; c.strokeStyle=C.line; c.fillStyle=C.muted;
   for(let r=20;r<=max;r+=20){ c.beginPath(); c.arc(x0,y0,r*k,0,7); c.stroke(); c.fillText(r,x0+4,y0-r*k+20); }
   c.beginPath(); c.moveTo(x0-240,y0); c.lineTo(x0+240,y0); c.moveTo(x0,y0-240); c.lineTo(x0,y0+240); c.stroke();
   const fasce=[[1000,"#ff5c5c"],[3000,"#ffa94d"],[6000,"#51cf66"],[9000,"#4dabf7"],[12000,"#b197fc"]];
@@ -357,44 +371,85 @@ function odografo(){
     c.moveTo(x0+o[i-1][1]*k,y0-o[i-1][2]*k); c.lineTo(x0+o[i][1]*k,y0-o[i][2]*k); c.stroke();
   }
   fasce.forEach(([z,col],i)=>{ c.fillStyle=col; c.fillText(`≤${z/1000} km`,6,24+i*24); });
-  if(!isNaN(cx)){ c.strokeStyle="#fff"; c.lineWidth=2; c.beginPath(); c.arc(x0+cx*k,y0-cy*k,7,0,7); c.stroke();
-    c.fillStyle="#fff"; c.fillText("cella",x0+cx*k+10,y0-cy*k+6); }
+  if(!isNaN(cx)){ c.strokeStyle=C.ink; c.lineWidth=2; c.beginPath(); c.arc(x0+cx*k,y0-cy*k,7,0,7); c.stroke();
+    c.fillStyle=C.ink; c.fillText("cella",x0+cx*k+10,y0-cy*k+6); }
 }
 
 /* precipitazione per intervallo, dalla cumulata */
+const intervalli=()=>D.tempi.map((t,i)=>{ if(!i) return NaN;
+  const a=D.tempi[i-1].griglia[gi][gj].pr, b=t.griglia[gi][gj].pr; return isNaN(a)||isNaN(b)?NaN:Math.max(b-a,0); });
 function pioggia(){
-  const v=D.tempi.map((t,i)=>{ if(!i) return NaN;
-    const a=D.tempi[i-1].griglia[gi][gj].pr, b=t.griglia[gi][gj].pr; return isNaN(a)||isNaN(b)?NaN:Math.max(b-a,0); });
-  const c=$("pr").getContext("2d"), n=v.length, w=600/n, max=Math.max(1,...v.filter(x=>!isNaN(x)));
-  c.clearRect(0,0,600,220); c.font="20px system-ui";
-  c.fillStyle="#2f4a6b"; c.fillRect(it*w,26,w,170);
-  c.fillStyle="#4dabf7"; v.forEach((x,i)=>{ if(x>0) c.fillRect(i*w+1,196-160*x/max,Math.max(w-2,1),Math.max(160*x/max,2)); });
-  c.fillStyle="#8d9aad"; c.fillText(`max ${max.toFixed(1)} mm`,4,20);
-  D.tempi.forEach((t,i)=>{ const d=new Date(t.ms); if(i%Math.ceil(n/6)===0) c.fillText(`${d.getDate()}/${d.getMonth()+1} ${d.getHours()}h`,i*w,216); });
+  const v=intervalli(), c=$("pr").getContext("2d"), n=v.length, w=600/n, max=Math.max(1,...v.filter(x=>!isNaN(x)));
+  c.clearRect(0,0,600,300); c.font="20px "+FONT;
+  c.fillStyle=C.soft; c.fillRect(it*w,30,w,236);
+  c.fillStyle=C.rain; v.forEach((x,i)=>{ if(x>0) c.fillRect(i*w+1,266-220*x/max,Math.max(w-2,1),Math.max(220*x/max,2)); });
+  c.fillStyle=C.muted; c.fillText(`max ${max.toFixed(1)} mm`,4,20);
+  D.tempi.forEach((t,i)=>{ const d=new Date(t.ms); if(i%Math.ceil(n/5)===0) c.fillText(`${d.getDate()}/${d.getMonth()+1} ${d.getHours()}h`,i*w,292); });
   const tot=v.reduce((s,x)=>s+(isNaN(x)?0:x),0), ore=n>1?D.tempi[1].step-D.tempi[0].step:0;
   $("pr-titolo").textContent=v.every(isNaN)?"Precipitazione: n/d":
-    `Precipitazione: ${isNaN(v[it])?"n/d":v[it].toFixed(1)+" mm"} nelle ${ore}h · totale ${tot.toFixed(1)} mm`;
+    `${isNaN(v[it])?"n/d":v[it].toFixed(1)+" mm"} nelle ${ore}h, ${tot.toFixed(1)} mm in totale`;
 }
 $("pr").onclick=e=>{ const r=e.target.getBoundingClientRect();
-  it=Math.min(D.tempi.length-1,Math.floor((e.clientX-r.left)/r.width*D.tempi.length)); $("tempo").value=it; carica(); };
+  imposta(Math.min(D.tempi.length-1,Math.floor((e.clientX-r.left)/r.width*D.tempi.length))); };
+
+/* riepilogo in testata */
+function sintesi(){
+  const v=intervalli()[it], vel=Math.hypot(S.u[0],S.v[0]), dir=(Math.atan2(-S.u[0],-S.v[0])*180/Math.PI+360)%360;
+  const cape=Math.max(A.cape,E.mu), inst=cape<50?"assente":cape<300?"debole":cape<1000?"moderata":cape<2500?"forte":"molto forte";
+  const rosa=["N","NE","E","SE","S","SO","O","NO"][Math.round(dir/45)%8];
+  const quotaTesto=z=>isNaN(z)?"n/d":z===0?"al suolo":`${Math.round(z/10)*10} m`;
+  $("sintesi").innerHTML=[["Temperatura",`${S.t[0].toFixed(1)}°`],["Umidità",`${S.r[0].toFixed(0)}%`],
+    ["Vento",`${rosa} ${vel.toFixed(0)} kt`],["Pioggia",isNaN(v)?"n/d":`${v.toFixed(1)} mm`],
+    ["Zero termico",quotaTesto(E.zero)],["Instabilità",inst]]
+    .map(([k,x])=>`<div><dt>${k}</dt><dd>${x}</dd></div>`).join("");
+}
+
+/* linea del tempo: temperatura, nubi e pioggia */
+const nastro=$("nastro");
+function lineaTempo(){
+  const r=nastro.getBoundingClientRect(), w=r.width, h=r.height; if(!w) return;
+  nastro.width=w*dpr; nastro.height=h*dpr;
+  const c=nastro.getContext("2d"); c.scale(dpr,dpr);
+  const n=D.tempi.length, dx=w/n, pr=intervalli(), celle=D.tempi.map(t=>t.griglia[gi][gj]);
+  const T=celle.map(x=>x.t2), lo=Math.min(...T), hi=Math.max(...T), max=Math.max(3,...pr.filter(x=>!isNaN(x)));
+  const y=t=>h-12-(t-lo)/((hi-lo)||1)*(h-(h<60?30:44));
+  celle.forEach((x,i)=>{ c.fillStyle=`rgba(${C.cloud},${(x.tcc||0)/100*.28})`; c.fillRect(i*dx,0,dx+.5,h); });
+  c.fillStyle=C.accent; c.globalAlpha=.18; c.fillRect(it*dx,0,dx,h); c.globalAlpha=1;
+  c.fillRect(it*dx,h-3,dx,3);
+  c.fillStyle=C.rain; pr.forEach((x,i)=>{ if(x>0){ const a=Math.max(x/max*(h-30),2); c.fillRect(i*dx+dx*.2,h-4-a,dx*.6,a); } });
+  c.strokeStyle=C.temp; c.lineWidth=2; c.beginPath(); T.forEach((t,i)=>i?c.lineTo((i+.5)*dx,y(t)):c.moveTo(dx/2,y(t))); c.stroke();
+  c.font="12px "+FONT; c.textAlign="center";
+  let giorno="", fine=0;
+  D.tempi.forEach((t,i)=>{ const d=new Date(t.ms), g=d.toLocaleDateString("it-IT",{weekday:"short",day:"numeric"});
+    if(g!==giorno){ giorno=g; if(i){ c.fillStyle=C.line; c.fillRect(i*dx,0,1,h); }
+      if(i*dx>=fine && i*dx<w-40){ c.textAlign="left"; c.fillStyle=C.muted; c.fillText(g,i*dx+5,12); fine=i*dx+46; c.textAlign="center"; } }
+    if(dx>=24){ c.fillStyle=C.ink; c.fillText(`${Math.round(T[i])}°`,(i+.5)*dx,y(T[i])-6); }
+  });
+}
+const scegli=e=>{ const r=nastro.getBoundingClientRect();
+  const i=Math.max(0,Math.min(D.tempi.length-1,Math.floor((e.clientX-r.left)/r.width*D.tempi.length)));
+  if(i!==it) imposta(i); };
+nastro.onpointerdown=e=>{ nastro.setPointerCapture(e.pointerId); scegli(e); };
+nastro.onpointermove=e=>{ if(nastro.hasPointerCapture(e.pointerId)) scegli(e); };
+const imposta=i=>{ it=i; $("tempo").value=it; carica(); };
 
 /* indice della previsione più vicina all'istante attuale */
 const adesso=()=>D.tempi.reduce((m,t,i)=>Math.abs(t.ms-Date.now())<Math.abs(D.tempi[m].ms-Date.now())?i:m,0);
 const locale=ms=>new Date(ms).toLocaleString("it-IT",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
 
-function ricalcola(){ A=analizza(S,t0,td0); N=nubi(S,A,D.tempi[it].griglia[gi][gj]); elencoNubi(); indici(); disegna(); lettura(); }
+function ricalcola(){ A=analizza(S,t0,td0); N=nubi(S,A,D.tempi[it].griglia[gi][gj]); elencoNubi(); indici(); sintesi(); disegna(); lettura(); }
 function carica(){
   const T=D.tempi[it]; S=profilo(T.griglia[gi][gj]); E=extra(S); t0=S.t[0]; td0=S.td[0]; tdBaseDrag=td0;
-  $("quando").textContent=`${locale(T.ms)} locale · ${T.valida} (+${T.step}h, corsa ${D.corsa})`;
+  $("quando").textContent=`${locale(T.ms)}, +${T.step}h dalla corsa ${D.corsa}`; $("quando").title=T.valida;
   $("punto").textContent=`${D.lats[gi].toFixed(2)}N ${D.lons[gj].toFixed(2)}E`;
-  punti.forEach((m,n)=>{ const on=n===gi*D.lons.length+gj; m.setStyle({color:on?"#d35400":"#1f4e79",fillColor:on?"#f5a623":"#3a8fd7"}).setRadius(on?8:4); });
-  ricalcola(); odografo(); pioggia();
+  punti.forEach((m,n)=>{ const on=n===gi*D.lons.length+gj; m.setStyle({color:on?"#a34700":"#1f4e79",fillColor:on?"#f5a623":"#3a8fd7"}).setRadius(on?8:4); });
+  ricalcola(); odografo(); pioggia(); lineaTempo();
 }
 $("reset-par").onclick=()=>{ t0=S.t[0]; td0=S.td[0]; tdBaseDrag=td0; view={s:1,x:0,y:0}; ricalcola(); };
 $("indici").onclick=e=>{
   const i=e.target.dataset.i; if(!i) return;
   scelto=scelto===i?null:i;
-  $("spiega").hidden=!scelto; $("spiega").textContent=scelto?`${scelto}: ${SPIEGA[scelto]}`:"";
+  mostraSpiega();
 };
 $("tempo").max=D.tempi.length-1;
 it=adesso(); $("tempo").value=it;
@@ -484,15 +539,30 @@ const scheda=t=>{ document.body.dataset.tab=t;
 };
 document.querySelector("nav").onclick=e=>{ if(e.target.dataset.t) scheda(e.target.dataset.t); };
 scheda("indici");
-for(const n of Object.keys(D.modelli)) $("modello").add(new Option(n,n));
-$("modello").onchange=e=>{
+const segna=()=>document.querySelectorAll("#modello button").forEach(b=>b.setAttribute("aria-pressed",b.textContent===modello));
+function cambiaModello(nome){
   const ora=D.tempi[it].valida;  // resta sulla stessa ora di validità, se c'è
-  modello=e.target.value; Object.assign(D,D.modelli[modello]);
+  modello=nome; Object.assign(D,D.modelli[modello]); segna();
   const i=D.tempi.findIndex(x=>x.valida===ora);
-  it=i>=0?i:Math.min(it,D.tempi.length-1);
-  $("tempo").max=D.tempi.length-1; $("tempo").value=it; carica();
+  $("tempo").max=D.tempi.length-1; imposta(i>=0?i:Math.min(it,D.tempi.length-1));
   if(i<0) $("lettura").textContent=`${modello} non ha le ${ora}: mostro ${D.tempi[it].valida}`;
-};
+}
+for(const n of Object.keys(D.modelli)){
+  const b=document.createElement("button"); b.textContent=n; b.onclick=()=>cambiaModello(n); $("modello").appendChild(b);
+}
+segna();
+function tema(t){ document.documentElement.dataset.tema=t; colori(); }
+let iniziale; try{ iniziale=localStorage.getItem("tema"); }catch(e){}
+tema(iniziale||(matchMedia("(prefers-color-scheme:dark)").matches?"scuro":"chiaro"));
+$("tema").onclick=()=>{ const t=document.documentElement.dataset.tema==="scuro"?"chiaro":"scuro";
+  tema(t); try{ localStorage.setItem("tema",t); }catch(e){} disegna(); odografo(); pioggia(); lineaTempo(); };
+document.addEventListener("keydown",e=>{
+  if(e.target.closest("#mappa")) return;
+  if(e.key==="ArrowLeft"||e.key==="ArrowRight"){ e.preventDefault(); vai(e.key==="ArrowLeft"?-1:1); }
+});
 dimensiona();
 carica();
 new ResizeObserver(()=>{ dimensiona(); disegna(); }).observe(sk);
+new ResizeObserver(lineaTempo).observe(nastro);
+new ResizeObserver(()=>mappa.invalidateSize()).observe($("mappa"));
+document.fonts.ready.then(()=>{ disegna(); odografo(); pioggia(); lineaTempo(); });
