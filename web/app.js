@@ -218,10 +218,11 @@ let view={s:1,x:0,y:0}, it=0, gi=Math.floor(D.lats.length/2), gj=Math.floor(D.lo
 let S=null, A, N, E, t0, td0, tdBaseDrag, mouse=null, drag=null, timer=null;
 const dpr=window.devicePixelRatio||1;
 function dimensiona(){
-  const r=sk.getBoundingClientRect(), mob=r.width<560;
-  W=Math.max(200,Math.round(r.width)); H=Math.max(200,Math.round(r.height));
-  M=mob?{l:30,r:32,t:6,b:20}:{l:92,r:58,t:10,b:28};
-  PW=W-M.l-M.r; PH=H-M.t-M.b; SK=Math.min(PH,PW*.75);
+  const r=sk.parentNode.getBoundingClientRect(), mob=MQ.matches, lato=Math.min(r.width,r.height);
+  W=Math.max(200,Math.round(mob?r.width:lato)); H=Math.max(200,Math.round(mob?r.height:lato));
+  sk.style.width=mob?"100%":W+"px"; sk.style.height=mob?"100%":H+"px";
+  M=mob?{l:30,r:32,t:6,b:20}:{l:92,r:70,t:14,b:34};
+  PW=W-M.l-M.r; PH=H-M.t-M.b; SK=mob?Math.min(PH,PW*.75):PH;
   sk.width=W*dpr; sk.height=H*dpr; view={s:1,x:0,y:0};
 }
 const fy = p => Math.log(PB/p)/Math.log(PB/PT);
@@ -295,14 +296,14 @@ function disegna(){
   ctx.strokeStyle=C.line; ctx.lineWidth=1; ctx.strokeRect(M.l,M.t,PW,PH);
   ctx.fillStyle=C.muted; ctx.font="12px "+FONT;
   for(const p of [1000,925,850,700,600,500,400,300,250,200,150,100]){
-    const y=Y(p); if(y>=M.t&&y<=M.t+PH){ const z=quota(S,p); ctx.fillText(W<560?p:isNaN(z)?`${p} hPa`:`${p} · ${Math.round(z/10)*10} m`,W<560?2:6,y+4); }
+    const y=Y(p); if(y>=M.t&&y<=M.t+PH){ const z=quota(S,p); ctx.fillText(MQ.matches?p:isNaN(z)?`${p} hPa`:`${p} · ${Math.round(z/10)*10} m`,MQ.matches?2:6,y+4); }
   }
   for(let t=-120;t<=50;t+=10){ const x=(M.l+PW*(t-T0)/(T1-T0)+fy(Pdi(M.t+PH))*SK)*view.s+view.x;
     if(x>=M.l&&x<=M.l+PW) ctx.fillText(t+"°",x-8,M.t+PH+16); }
-  ctx.fillText(W<560?"hPa":"hPa · m suolo",2,M.t+PH+16);
+  ctx.fillText(MQ.matches?"hPa":"hPa · m suolo",2,M.t+PH+16);
   if(vis.vento){
     let ultima=Infinity; // salta i livelli troppo vicini (ricompaiono con lo zoom)
-    S.p.forEach((p,i)=>{ const y=Y(p); if(y>=M.t&&y<=M.t+PH&&ultima-y>=18){ barba(W-(W<560?16:28),y,S.u[i],S.v[i]); ultima=y; } });
+    S.p.forEach((p,i)=>{ const y=Y(p); if(y>=M.t&&y<=M.t+PH&&ultima-y>=18){ barba(W-(MQ.matches?16:32),y,S.u[i],S.v[i]); ultima=y; } });
   }
 }
 function lettura(){
@@ -562,7 +563,7 @@ document.addEventListener("keydown",e=>{
 });
 dimensiona();
 carica();
-new ResizeObserver(()=>{ dimensiona(); disegna(); }).observe(sk);
+new ResizeObserver(()=>{ dimensiona(); disegna(); }).observe(sk.parentNode);
 new ResizeObserver(lineaTempo).observe(nastro);
 new ResizeObserver(()=>mappa.invalidateSize()).observe($("mappa"));
 document.fonts.ready.then(()=>{ disegna(); odografo(); pioggia(); lineaTempo(); });
