@@ -74,7 +74,7 @@ details p{padding:6px 0 8px 24px;color:var(--muted)}
 .comandi{display:flex;gap:4px;align-items:center}
 .comandi button{width:40px;height:40px;padding:0;font-size:18px}
 #play{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.nastro{flex:1;position:relative;height:84px;border-radius:8px;min-width:0}
+.nastro{flex:1;position:relative;height:56px;border-radius:8px;min-width:0}
 #nastro{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;touch-action:none}
 #tempo{position:absolute;opacity:0;pointer-events:none;inset:0;width:100%}
 
@@ -111,7 +111,7 @@ details p{padding:6px 0 8px 24px;color:var(--muted)}
 
 /* desktop: grafico quadrato, pagina stretta ai lati e centrata */
 @media (min-width:701px) and (pointer:fine), (min-width:701px) and (min-height:501px){
-  .app{grid-template-columns:minmax(0,max(520px,calc(100dvh - 233px))) 380px;justify-content:center}
+  .app{grid-template-columns:minmax(0,max(520px,calc(100dvh - 205px))) 380px;justify-content:center}
   header{gap:8px 18px;flex-wrap:wrap}
   #sintesi{gap:18px}
   .scelte{margin-left:auto}
@@ -567,27 +567,25 @@ function sintesi(){
     .map(([k,x])=>`<div><dt>${k}</dt><dd>${x}</dd></div>`).join("");
 }
 
-/* linea del tempo: temperatura, nubi e pioggia */
+/* barra del tempo: giorni, ore e cursore */
 const nastro=$("nastro");
 function lineaTempo(){
   const r=nastro.getBoundingClientRect(), w=r.width, h=r.height; if(!w) return;
   nastro.width=w*dpr; nastro.height=h*dpr;
   const c=nastro.getContext("2d"); c.scale(dpr,dpr);
-  const n=D.tempi.length, dx=w/n, pr=intervalli(), celle=D.tempi.map(t=>t.griglia[gi][gj]);
-  const T=celle.map(x=>x.t2), lo=Math.min(...T), hi=Math.max(...T), max=Math.max(3,...pr.filter(x=>!isNaN(x)));
-  const y=t=>h-12-(t-lo)/((hi-lo)||1)*(h-(h<60?30:44));
-  celle.forEach((x,i)=>{ c.fillStyle=`rgba(${C.cloud},${(x.tcc||0)/100*.28})`; c.fillRect(i*dx,0,dx+.5,h); });
-  c.fillStyle=C.accent; c.globalAlpha=.18; c.fillRect(it*dx,0,dx,h); c.globalAlpha=1;
-  c.fillRect(it*dx,h-3,dx,3);
-  c.fillStyle=C.rain; pr.forEach((x,i)=>{ if(x>0){ const a=Math.max(x/max*(h-30),2); c.fillRect(i*dx+dx*.2,h-4-a,dx*.6,a); } });
-  c.strokeStyle=C.temp; c.lineWidth=2; c.beginPath(); T.forEach((t,i)=>i?c.lineTo((i+.5)*dx,y(t)):c.moveTo(dx/2,y(t))); c.stroke();
-  c.font="12px "+FONT; c.textAlign="center";
+  const n=D.tempi.length, dx=w/n, cx=i=>(i+.5)*dx, y=h/2;
+  const tratto=(a,b,col)=>{ c.strokeStyle=col; c.lineWidth=4; c.lineCap="round"; c.beginPath(); c.moveTo(a,y); c.lineTo(b,y); c.stroke(); };
+  tratto(cx(0),cx(n-1),C.line); tratto(cx(0),cx(it),C.accent);
+  c.font="12px "+FONT;
+  const ogni=Math.max(1,Math.ceil(30/dx));
   let giorno="", fine=0;
   D.tempi.forEach((t,i)=>{ const d=new Date(t.ms), g=d.toLocaleDateString("it-IT",{weekday:"short",day:"numeric"});
-    if(g!==giorno){ giorno=g; if(i){ c.fillStyle=C.line; c.fillRect(i*dx,0,1,h); }
-      if(i*dx>=fine && i*dx<w-40){ c.textAlign="left"; c.fillStyle=C.muted; c.fillText(g,i*dx+5,12); fine=i*dx+46; c.textAlign="center"; } }
-    if(dx>=24){ c.fillStyle=C.ink; c.fillText(`${Math.round(T[i])}°`,(i+.5)*dx,y(T[i])-6); }
+    c.fillStyle=i<=it?C.accent:C.muted; c.beginPath(); c.arc(cx(i),y,2.5,0,7); c.fill();
+    if(g!==giorno){ giorno=g; const x=i*dx;
+      if(x>=fine && x<w-36){ c.textAlign="left"; c.fillStyle=C.ink; c.fillText(g,x+2,y-13); fine=x+46; } }
+    if(i%ogni===0){ c.textAlign="center"; c.fillStyle=C.muted; c.fillText(String(d.getHours()).padStart(2,"0"),cx(i),y+21); }
   });
+  c.fillStyle=C.accent; c.strokeStyle=C.panel; c.lineWidth=3; c.beginPath(); c.arc(cx(it),y,8,0,7); c.fill(); c.stroke();
 }
 const scegli=e=>{ const r=nastro.getBoundingClientRect();
   const i=Math.max(0,Math.min(D.tempi.length-1,Math.floor((e.clientX-r.left)/r.width*D.tempi.length)));
