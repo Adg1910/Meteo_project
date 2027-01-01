@@ -99,3 +99,12 @@ details p{padding:6px 0 8px 24px;color:var(--muted)}
   .app{display:grid;grid-template:"testa testa" auto "carta lato" minmax(0,1fr) "tempo tempo" auto / minmax(0,1fr) 42%}
   aside{height:auto}#sintesi,#quando{display:none}
 }
+
+/* desktop: grafico quadrato, pagina stretta ai lati e centrata */
+@media (min-width:701px) and (pointer:fine), (min-width:701px) and (min-height:501px){
+  .app{grid-template-columns:minmax(0,max(520px,calc(100dvh - 233px))) 380px;justify-content:center}
+  header{gap:8px 18px;flex-wrap:wrap}
+  #sintesi{gap:18px}
+  .scelte{margin-left:auto}
+  #sk{inset:0;margin:auto}
+}
